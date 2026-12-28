@@ -110,7 +110,7 @@ function history() {
 }
 const jolt = (e, c) => { if (!e) return; e.classList.remove(c); e.getBoundingClientRect(); e.classList.add(c); };
 /* Drop the ball from a point on screen, then bounce it along the graph from match number `first`. */
-function play(from, first = Math.max(0, trail().length - 3), quick = false) {
+function play(from, first = Math.max(0, trail().length - 4), quick = false) {
   if ($('.gs')) { $('.gs').scrollLeft = 1e5; look(trail().length - 1); }
   const my = ++flight, g = $('.graph'), num = $('#num'); $('#fly').innerHTML = ''; if (!g || still) return;
   const v = trail(), dots = [...g.querySelectorAll('.dot')], segs = [...g.querySelectorAll('.seg1')], rest = $('#rest'), k = g.getBoundingClientRect().height / 122, at = i => { const b = dots[i].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
