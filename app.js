@@ -32,18 +32,18 @@ function graph() {
   const v = trail(), n = v.length; if (n < 2) return ''; const w = app.clientWidth, H = gh(), gap = Math.max(66, (w - 84) / (n - 1)), W = 84 + gap * (n - 1), x = s(), label = i => i ? day(x.m[n - 1 - i][0]) : 'Start'; pts = v.map((_, i) => [38 + gap * i, 0]);
   return `<div class="gs" tabindex="0" role="group" aria-label="Score history. Swipe back for older matches." data-h="${H}" style="height:${H}px"><svg width="${W}" height="100%" role="img" aria-label="Score after each match: ${v.map(f0).join(', ')}">${scene ? '' : '<path id="flat" fill="none" stroke="#fff" stroke-width="5"/>'}${pts.map(([a], i) => `<text class="day" x="${a}">${label(i)}</text>`).join('')}<text class="v" id="val"></text></svg></div><button class="now" data-act="latest" hidden>Back to today</button>`;
 }
-/* the racket drifts off court at its own pace, however fast you flick */
+/* the racket moves with your finger; the light spring only takes the jerk out of a flick */
 let gone = 0, drift = 0, aim = 0, drifting = 0;
 function glide(to, snap) {
   aim = to; if (!scene) return; if (snap || still) { gone = to; drift = 0; scene.slide(to); return; } if (drifting || Math.abs(gone - aim) < .001) return; let l = performance.now();
-  drifting = requestAnimationFrame(function go(t) { if (!$('.gs')) { drifting = gone = drift = 0; return; } let d = Math.min(.05, Math.max(0, (t - l) / 1e3)); l = t; for (; d > 0; d -= .008) { const q = Math.min(d, .008); drift += (30 * (aim - gone) - 11 * drift) * q; gone += drift * q; } const end = Math.abs(gone - aim) < .002 && Math.abs(drift) < .01; if (end) { gone = aim; drift = 0; } scene.slide(Math.max(0, Math.min(1, gone))); drifting = end ? 0 : requestAnimationFrame(go); });
+  drifting = requestAnimationFrame(function go(t) { if (!$('.gs')) { drifting = gone = drift = 0; return; } let d = Math.min(.05, Math.max(0, (t - l) / 1e3)); l = t; for (; d > 0; d -= .008) { const q = Math.min(d, .008); drift += (400 * (aim - gone) - 40 * drift) * q; gone += drift * q; } const end = Math.abs(gone - aim) < .002 && Math.abs(drift) < .01; if (end) { gone = aim; drift = 0; } scene.slide(Math.max(0, Math.min(1, gone))); drifting = end ? 0 : requestAnimationFrame(go); });
 }
 function place(snap) {
   const g = $('.gs'), pin = $('.pin'), hero = $('.hero'); if (!g) return; const H = +g.dataset.h, y = Math.max(0, $('#scroll').scrollTop), card = hero.offsetHeight - y, free = pin.offsetHeight + 6, w = app.clientWidth, sl = g.scrollLeft, v = trail();
   gH = Math.max(92, Math.min(H, card - 6 - free)); gT = Math.max(free, card - 6 - gH); g.style.height = gH + 'px'; g.style.top = gT + 'px'; const out = Math.min(1, y / 170), now = $('.now'); now.style.top = gT - 50 + 'px'; now.style.opacity = 1 - out; now.style.pointerEvents = out > .5 ? 'none' : ''; $('#hit').style.pointerEvents = out > .2 ? 'none' : '';
   const seen = v.filter((_, i) => pts[i][0] > sl - 12 && pts[i][0] < sl + w + 12); let a = Math.min(...seen), b = Math.max(...seen); if (b - a < 16) { a -= 8; b += 8; } const k = snap || still ? 1 : .17; lo += (a - lo) * k; hi += (b - hi) * k;
   pts.forEach((p, i) => { p[1] = gH - 36 - (gH - 84) * (v[i] - lo) / (hi - lo); }); g.querySelectorAll('.day').forEach(t => t.setAttribute('y', gH - 8)); const t = $('#val'); t.setAttribute('x', pts[sel][0]); t.setAttribute('y', pts[sel][1] - (sel === v.length - 1 ? 32 : 17)); const f = $('#flat'); if (f) f.setAttribute('d', 'M' + curve(0).map(p => p.map(q => q.toFixed(1))).join('L'));
-  glide(out, snap); if (card > free - 40) paint3d(); if (!easing && Math.abs(a - lo) + Math.abs(b - hi) > .4) { easing = true; requestAnimationFrame(() => { easing = false; place(); }); }
+  glide(Math.min(1, y / 260), snap); if (card > free - 40) paint3d(); if (!easing && Math.abs(a - lo) + Math.abs(b - hi) > .4) { easing = true; requestAnimationFrame(() => { easing = false; place(); }); }
 }
 function curve(sl) { const w = app.clientWidth, o = [[-60, pts[0][1]], [pts[0][0] - sl, pts[0][1]]]; for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, d] = pts[i]; if (c - sl < -80 || a - sl > w + 80) continue; for (let q = 1; q <= 14; q++) { const t = q / 14; o.push([a + (c - a) * (1.5 * t * (1 - t) * (1 - t) + 1.5 * t * t * (1 - t) + t * t * t) - sl, b + (d - b) * t * t * (3 - 2 * t)]); } } return scene ? o.filter(p => p[0] > -90) : o; }
 let sel = 0;
