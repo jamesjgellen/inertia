@@ -11,7 +11,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:10p
 .pill{border:3px solid #000;background:#fff;min-height:44px;padding:4px 12px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}.pill i{width:12px;height:12px;border-radius:50%;border:3px solid #000}.pill.on{background:var(--a)}.pill.on i{background:#000}
 /* Home: your racket on your court */
 .hero{margin:0 -18px;border-block:6px solid #000;position:relative;overflow:hidden;background:var(--court);color:var(--on);padding:16px 18px;display:grid;justify-items:start;gap:20px;padding-top:26px}.hero>*{position:relative}.hero .lines{position:absolute;inset:0;width:100%;height:100%;opacity:.45}
-.hero .mine{position:absolute;right:26px;top:8px;height:170px;width:90px;rotate:10deg;overflow:visible;filter:drop-shadow(7px 5px 0 rgba(0,0,0,.35))}.hit{position:absolute!important;right:14px;top:4px;width:112px;height:182px;border:0;background:none;z-index:1}.graph{width:calc(100% + 36px);margin:0 -18px -16px;display:block;overflow:visible}.graph .seg1{transition:opacity .15s}.graph .off{opacity:0}.meta{display:flex;align-items:center;gap:10px;background:#fff;color:#000;border:3px solid #000;padding-right:8px}.meta .chip{border:0;border-right:3px solid #000}
+.hero .mine{position:absolute;right:26px;top:8px;height:170px;width:90px;rotate:10deg;overflow:visible;filter:drop-shadow(7px 5px 0 rgba(0,0,0,.35))}.hit{position:absolute!important;right:14px;top:4px;width:112px;height:182px;border:0;background:none;z-index:1}.gw{position:relative;width:calc(100% + 36px);margin:0 -18px -16px}.gs{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;cursor:pointer}.gs::-webkit-scrollbar{display:none}.graph{display:block}.graph .dot{transition:r .15s}.gw button{position:absolute;bottom:0;width:44px;height:44px;border:0;background:none;padding:0;display:grid;align-items:end}.gw button b{background:#fff;color:#000;border:3px solid #000;width:28px;height:26px;display:grid;place-items:center;font-size:12px}.gw .old{left:0}.gw .new{right:0;justify-items:end}.gw [hidden]{display:none}button.meta{padding:0 8px 0 0;min-height:32px}.graph .seg1{transition:opacity .15s}.graph .off{opacity:0}.meta{display:flex;align-items:center;gap:10px;background:#fff;color:#000;border:3px solid #000;padding-right:8px}.meta .chip{border:0;border-right:3px solid #000}
 .big{font-size:88px;font-weight:900;font-stretch:70%;letter-spacing:-.03em;line-height:.8;font-variant-numeric:tabular-nums}.big.none{font-size:44px;max-width:200px;line-height:.9}
 .chip{border:3px solid #000;padding:1px 7px;font-weight:900;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;background:#fff;color:#000}.chip.up{background:var(--a)}.chip.down{background:#000;color:#fff}
 /* the racket drop-down */
@@ -52,11 +52,12 @@ nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:6px solid #000;p
 const $ = s => document.querySelector(s), f0 = n => n.toLocaleString('en-GB'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const SP = {
   padel: { name: 'Padel', court: '#1746ff', score: 1214, conf: 'High', rank: '#3', of: 'of 8', streak: '2', streakT: 'in a row lost', best: 'B', bestT: 'Best with Bea',
-    m: [['Sat 26 Dec', 'Alex + Chris', 'Dani + Gus', '4-6 6-4 3-6', 0, -19, 54, 48], ['Wed 23 Dec', 'Alex + Eli', 'Bea + Fran', '3-6 4-6', 0, -12, 45, 37, 1], ['Sun 20 Dec', 'Alex + Bea', 'Chris + Hana', '6-2 6-4', 1, 21, 58, 67], ['Thu 17 Dec', 'Alex + Dani', 'Bea + Gus', '7-5 6-4', 1, 24, 49, 55], ['Sat 12 Dec', 'Alex + Fran', 'Dani + Eli', '4-6 5-7', 0, 6, 38, 41]],
+    m: [['Sat 26 Dec', 'Alex + Chris', 'Dani + Gus', '4-6 6-4 3-6', 0, -19, 54, 48], ['Wed 23 Dec', 'Alex + Eli', 'Bea + Fran', '3-6 4-6', 0, -12, 45, 37, 1], ['Sun 20 Dec', 'Alex + Bea', 'Chris + Hana', '6-2 6-4', 1, 21, 58, 67], ['Thu 17 Dec', 'Alex + Dani', 'Bea + Gus', '7-5 6-4', 1, 24, 49, 55], ['Sat 12 Dec', 'Alex + Fran', 'Dani + Eli', '4-6 5-7', 0, 6, 38, 41],
+      ['Wed 9 Dec', 'Alex + Bea', 'Eli + Gus', '6-3 6-4', 1, 17, 55, 63], ['Sat 5 Dec', 'Alex + Chris', 'Bea + Dani', '4-6 6-4 4-6', 0, -9, 51, 47], ['Wed 2 Dec', 'Alex + Bea', 'Fran + Hana', '6-2 7-5', 1, 22, 54, 65], ['Sat 28 Nov', 'Alex + Dani', 'Chris + Eli', '6-4 6-4', 1, 15, 53, 60], ['Wed 25 Nov', 'Alex + Gus', 'Bea + Fran', '3-6 5-7', 0, -14, 45, 38], ['Sat 21 Nov', 'Alex + Bea', 'Gus + Hana', '6-1 6-3', 1, 26, 62, 75], ['Wed 18 Nov', 'Alex + Eli', 'Chris + Dani', '6-4 7-6', 1, 19, 48, 57]],
     t: [['Bea', 1587, 38], ['Dani', 1360, -53], ['Alex', 1214, -19], ['Chris', 934, 46], ['Gus', 912, 43]], pairs: [['Alex + Dani', 'Won 5 of 6', 12], ['Alex + Bea', 'Won 6 of 8', 4], ['Alex + Gus', 'Won 3 of 7', -6]], rival: ['Dani', 2, 5],
     shots: [['Volley', 64], ['Forehand', 52], ['Backhand', 41], ['Lob', 18], ['Bandeja', 15], ['Smash', 9]], tip: 'Lob earlier', why: 'You lobbed 5 times a set in games you won, and 2 in games you lost.', aim: 'Aim for 5 a set next match.', last: ['Get to the net sooner', 'You won 8% more games. Keep it.'], heat: [[31, 78], [22, 71], [28, 64], [14, 58], [9, 49], [17, 52], [38, 61], [12, 44], [28, 39]] },
   tennis: { name: 'Tennis', court: '#d9532c', score: 1068, conf: 'Medium', rank: '#2', of: 'of 5', streak: '3', streakT: 'in a row won', best: 'G', bestT: 'Best with Gus',
-    m: [['Mon 21 Dec', 'Alex', 'Gus', '6-4 7-5', 1, 16, 52, 55], ['Mon 14 Dec', 'Alex', 'Hana', '6-1 6-2', 1, 9, 66, 80], ['Tue 8 Dec', 'Alex + Gus', 'Dani + Eli', '7-6 6-4', 1, 14, 50, 54]],
+    m: [['Mon 21 Dec', 'Alex', 'Gus', '6-4 7-5', 1, 16, 52, 55], ['Mon 14 Dec', 'Alex', 'Hana', '6-1 6-2', 1, 9, 66, 80], ['Tue 8 Dec', 'Alex + Gus', 'Dani + Eli', '7-6 6-4', 1, 14, 50, 54], ['Tue 1 Dec', 'Alex', 'Bea', '4-6 5-7', 0, -11, 47, 41], ['Tue 24 Nov', 'Alex', 'Gus', '6-3 6-4', 1, 13, 56, 63], ['Tue 17 Nov', 'Alex', 'Hana', '7-5 6-4', 1, 8, 55, 59]],
     t: [['Dani', 1190, 12], ['Alex', 1068, 16], ['Gus', 1015, -16], ['Hana', 860, -9]], pairs: [['Alex + Gus', 'Won 3 of 5', 5]], rival: ['Dani', 1, 3],
     shots: [['Forehand', 88], ['Backhand', 71], ['Serve', 54], ['Volley', 14], ['Slice', 11]], tip: 'Slow the first serve', why: 'You won more games when your first serve was a bit slower.', aim: 'Try 80% power for one set.', last: ['Hit more slices', 'No difference. Dropped.'], heat: [[4, 50], [3, 50], [5, 60], [19, 57], [16, 62], [22, 66], [61, 58], [38, 49], [70, 63]] },
   squash: { name: 'Squash', court: '#e0a04a', score: 980, conf: 'Low', rank: '–', of: '2 more to rank', streak: '1', streakT: 'match lost', best: '1v1', bestT: 'No partners here',
@@ -88,24 +89,40 @@ const ball = k => `<svg viewBox="-20 -20 40 40" aria-hidden="true">${BALL[k]}</s
 /* Score after each match, oldest first. The ball bounces on every one. */
 const trail = () => { const x = s(); if (!x.score) return []; let v = x.score; const o = [v]; x.m.forEach(m => { v -= m[5]; o.unshift(v); }); return o; }, ARC = 30;
 function graph() {
-  const v = trail(); if (!v.length) return ''; const lo = Math.min(...v), hi = Math.max(...v), X = i => v.length < 2 ? 180 : 28 + 304 * i / (v.length - 1), Y = q => hi === lo ? 78 : 90 - 46 * (q - lo) / (hi - lo), c = on(sport);
-  return `<svg class="graph" viewBox="0 0 360 122" role="img" aria-label="Your score over time: ${v.map(f0).join(', ')}"><path d="M0 110H360" stroke="${c}" stroke-width="3"/>${v.map((q, i) => (i ? `<path class="seg1" d="M${X(i - 1)} ${Y(v[i - 1])}Q${(X(i - 1) + X(i)) / 2} ${(Y(v[i - 1]) + Y(q)) / 2 - 2 * ARC} ${X(i)} ${Y(q)}" fill="none" stroke="${c}" stroke-width="3.5" stroke-dasharray="1 8" stroke-linecap="round"/>` : '') + `<path d="M${X(i)} ${Y(q) + 8}V110" stroke="${c}" stroke-width="2" opacity=".45"/><circle class="dot" cx="${X(i)}" cy="${Y(q)}" r="6" fill="#d4ff00" stroke="#000" stroke-width="3.5"/>`).join('')}<g id="rest" transform="translate(${X(v.length - 1)} ${Y(v.at(-1))}) scale(.8)">${BALL[sport]}</g></svg>`;
+  const v = trail(); if (!v.length) return ''; const lo = Math.min(...v), hi = Math.max(...v), n = v.length, W = Math.max(360, 56 + 88 * (n - 1)), X = i => n < 2 ? 180 : 28 + (W - 56) * i / (n - 1), Y = q => hi === lo ? 78 : 90 - 46 * (q - lo) / (hi - lo), c = on(sport);
+  return `<div class="gw"><div class="gs" tabindex="0" role="group" aria-label="Score history. Swipe back for older matches."><svg class="graph" style="width:${W / 3.6}%" viewBox="0 0 ${W} 122" role="img" aria-label="Your score over time: ${v.map(f0).join(', ')}"><path d="M0 110H${W}" stroke="${c}" stroke-width="3"/>${v.map((q, i) => (i ? `<path class="seg1" d="M${X(i - 1)} ${Y(v[i - 1])}Q${(X(i - 1) + X(i)) / 2} ${(Y(v[i - 1]) + Y(q)) / 2 - 2 * ARC} ${X(i)} ${Y(q)}" fill="none" stroke="${c}" stroke-width="3.5" stroke-dasharray="1 8" stroke-linecap="round"/>` : '') + `<path d="M${X(i)} ${Y(q) + 8}V110" stroke="${c}" stroke-width="2" opacity=".45"/><circle class="dot" cx="${X(i)}" cy="${Y(q)}" r="6" fill="#d4ff00" stroke="#000" stroke-width="3.5"/>`).join('')}<g id="rest" transform="translate(${X(v.length - 1)} ${Y(v.at(-1))}) scale(.8)">${BALL[sport]}</g></svg></div><button class="old" data-act="older" aria-label="Older matches"><b>◀</b></button><button class="new" data-act="latest" aria-label="Back to latest" hidden><b>▶</b></button></div>`;
 }
-let flight = 0;
+let flight = 0, flying = false;
+/* Show the score as it was after match number i. The last one is today. */
+function look(i) {
+  const v = trail(), x = s(), last = i === v.length - 1, m = x.m[v.length - 1 - i], b = $('.hero .meta'); $('#num').textContent = f0(v[i]);
+  document.querySelectorAll('.dot').forEach((d, j) => d.setAttribute('r', j === i && !last ? 11 : 6)); if (!x.m.length) return;
+  b.disabled = !m; if (m) b.dataset.open = v.length - 1 - i; b.innerHTML = m ? `${chip(m[5])}<span class="sm">${last ? x.conf + ' confidence' : `${m[4] ? 'Won' : 'Lost'} ${m[0]}`}</span>` : '<span class="sm" style="padding-left:8px">Before these matches</span>';
+}
+const land = () => { flight++; flying = false; $('#fly').innerHTML = ''; const e = $('#rest'); if (e) { e.classList.remove('off'); document.querySelectorAll('.seg1').forEach(p => p.classList.remove('off')); } };
+/* Swiping moves through every match, oldest at the far left. */
+function history() {
+  const g = $('.gs'); if (!g) return; const max = () => g.scrollWidth - g.clientWidth, n = trail().length;
+  g.scrollLeft = max(); const ends = () => { $('.gw .old').hidden = g.scrollLeft < 4; $('.gw .new').hidden = max() - g.scrollLeft < 4; }; ends();
+  g.onpointerdown = g.onwheel = g.onkeydown = () => { if (flying) { land(); look(n - 1); } };
+  g.onscroll = () => { ends(); if (!flying && max() > 3) look(Math.round(Math.max(0, Math.min(1, g.scrollLeft / max())) * (n - 1))); };
+  g.onclick = e => { const d = [...g.querySelectorAll('.dot')].map(c => Math.abs(mid(c)[0] - e.clientX)); look(d.indexOf(Math.min(...d))); };
+}
 const jolt = (e, c) => { if (!e) return; e.classList.remove(c); e.getBoundingClientRect(); e.classList.add(c); };
 /* Drop the ball from a point on screen, then bounce it along the graph from match number `first`. */
-function play(from, first = 0) {
+function play(from, first = Math.max(0, trail().length - 3), quick = false) {
+  if ($('.gs')) { $('.gs').scrollLeft = 1e5; look(trail().length - 1); }
   const my = ++flight, g = $('.graph'), num = $('#num'); $('#fly').innerHTML = ''; if (!g || still) return;
-  const v = trail(), dots = [...g.querySelectorAll('.dot')], segs = [...g.querySelectorAll('.seg1')], rest = $('#rest'), k = g.getBoundingClientRect().width / 360, at = i => { const b = dots[i].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
-  rest.classList.add('off'); segs.forEach((p, i) => p.classList.toggle('off', i >= first)); if (first < v.length - 1) num.textContent = f0(v[first]);
+  const v = trail(), dots = [...g.querySelectorAll('.dot')], segs = [...g.querySelectorAll('.seg1')], rest = $('#rest'), k = g.getBoundingClientRect().height / 122, at = i => { const b = dots[i].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+  flying = true; rest.classList.add('off'); segs.forEach((p, i) => p.classList.toggle('off', i >= first)); if (first < v.length - 1) num.textContent = f0(v[first]);
   $('#fly').innerHTML = ball(sport); const steps = [{ a: from, b: first, t: 680, h: 95 }];
   for (let i = first; i < v.length - 1; i++) steps.push({ a: i, b: i + 1, t: 290, h: ARC * k });
-  const e = v.length - 1; steps.push({ a: e, b: e, t: 300, h: 26 }, { a: e, b: e, t: 190, h: 10 }, { a: e, b: e, t: 110, h: 3 });
+  const e = v.length - 1; steps.push(...(quick ? [{ a: e, b: e, t: 120, h: 4 }] : [{ a: e, b: e, t: 300, h: 26 }, { a: e, b: e, t: 190, h: 10 }, { a: e, b: e, t: 110, h: 3 }]));
   let n = 0, t0 = performance.now(), spin = 0; const P = q => Array.isArray(q) ? q : at(q);
   (function frame(now) {
-    if (my !== flight) return; if (!g.isConnected) { $('#fly').innerHTML = ''; return; }
+    if (my !== flight) return; if (!g.isConnected) { flying = false; $('#fly').innerHTML = ''; return; }
     while (n < steps.length && now - t0 >= steps[n].t) { const d = steps[n]; t0 += d.t; n++; if (d.a !== d.b) { num.textContent = f0(v[d.b]); jolt(num, 'tick'); if (segs[d.b - 1]) segs[d.b - 1].classList.remove('off'); } }
-    if (n >= steps.length) { rest.classList.remove('off'); $('#fly').innerHTML = ''; num.textContent = f0(v.at(-1)); return; }
+    if (n >= steps.length) { flying = false; rest.classList.remove('off'); $('#fly').innerHTML = ''; num.textContent = f0(v.at(-1)); return; }
     const d = steps[n], q = Math.max(0, (now - t0) / d.t), [ax, ay] = P(d.a), [bx, by] = P(d.b), x = ax + (bx - ax) * q, y = ay + (by - ay) * q - 4 * d.h * q * (1 - q);
     const near = Math.min(n ? q : 1, 1 - q) * d.t, sq = near < 45 ? 1 - near / 45 : 0; spin += d.a === d.b ? 0 : 9;
     $('#fly').style.transform = `translate(${x}px,${y}px) scale(${1 + .3 * sq},${1 - .3 * sq}) rotate(${spin}deg)`; requestAnimationFrame(frame);
@@ -113,7 +130,7 @@ function play(from, first = 0) {
 }
 const mid = e => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
 const lines = k => `<svg class="lines" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="${LINES[k]}" fill="none" stroke="#fff" stroke-width="4"/></svg>`, on = k => k === 'squash' || k === 'tennis' ? '#000' : '#fff';
-function hero() { const x = s(); return `<section class="hero" aria-label="Your ${x.name.toLowerCase()} score">${lines(sport)}${racket(sport, ready()).replace('<svg', '<svg class="mine"')}<button class="hit" data-act="hit" aria-label="Swing your racket"></button><div class="big ${x.score ? '' : 'none'}" id="num">${x.score ? f0(x.score) : 'No score yet'}</div>${x.m.length ? `<div class="meta">${chip(x.m[0][5])}<span class="sm">${x.conf} confidence</span></div>` : fresh ? '<div class="meta"><span class="sm" style="padding-left:8px">Starting score</span></div>' : ''}${graph()}</section>`; }
+function hero() { const x = s(); return `<section class="hero" aria-label="Your ${x.name.toLowerCase()} score">${lines(sport)}${racket(sport, ready()).replace('<svg', '<svg class="mine"')}<button class="hit" data-act="hit" aria-label="Swing your racket"></button><div class="big ${x.score ? '' : 'none'}" id="num">${x.score ? f0(x.score) : 'No score yet'}</div>${x.m.length ? `<button class="meta" data-open="0">${chip(x.m[0][5])}<span class="sm">${x.conf} confidence</span></button>` : fresh ? '<div class="meta"><span class="sm" style="padding-left:8px">Starting score</span></div>' : ''}${graph()}</section>`; }
 /* Rackets drop down, you slide to one, confirm, and they slide away. */
 let picked = sport, isOpen = false;
 const rackBox = () => `<div class="floor">${lines(picked)}<div class="rack">${KEYS.map(k => `<button class="rk" data-pick="${k}" aria-label="${SP[k].name}"><i class="w">${racket(k, tracker && mount[k])}</i><i class="b">${ball(k)}</i><span>${SP[k].name}</span></button>`).join('')}</div></div>`;
@@ -163,13 +180,14 @@ function drawJoin() {
 }
 function draw(top = true) {
   if (join) return drawJoin(); $('#shell').className = '';
-  document.documentElement.style.setProperty('--court', s().court); document.documentElement.style.setProperty('--on', on(sport)); $('#sp').innerHTML = `${racket(sport, false)}${s().name}<i aria-hidden="true">▼</i>`; $('#sp').setAttribute('aria-label', `${s().name}. Change sport`); flight++; $('#fly').innerHTML = ''; $('#app').innerHTML = T[tab](); $('#app').className = ''; if (top) { $('#app').scrollTop = 0; jolt($('#app'), 'enter'); }
+  document.documentElement.style.setProperty('--court', s().court); document.documentElement.style.setProperty('--on', on(sport)); $('#sp').innerHTML = `${racket(sport, false)}${s().name}<i aria-hidden="true">▼</i>`; $('#sp').setAttribute('aria-label', `${s().name}. Change sport`); land(); $('#app').innerHTML = T[tab](); history(); $('#app').className = ''; if (top) { $('#app').scrollTop = 0; jolt($('#app'), 'enter'); }
   $('#pill').className = 'pill' + (tracker ? ' on' : ''); $('#pill').innerHTML = `<i></i>${tracker ? (mount[sport] ? 'Tracker on' : 'Swap mount') : 'No tracker'}`;
   $('#nav').innerHTML = ['Home', 'Matches', 'Add', 'Table', 'Swing'].map(t => `<button data-tab="${t}" ${t === tab ? 'aria-current="page"' : ''} ${t === 'Add' ? 'class="plus" aria-label="Add a match"' : ''}>${t === 'Add' ? '+' : t}</button>`).join('');
 }
-function swap(k, from) { if (k === sport) return; sport = k; tab = 'Home'; open = zone = null; draw(); jolt($('.mine'), 'spin'); play(from); }
+function swap(k, from) { if (k === sport) return; sport = k; tab = 'Home'; open = zone = null; draw(); jolt($('.mine'), 'spin'); play(from, undefined, true); }
 const pop = h => { $('#pop').innerHTML = h; $('#shell').inert = !!h; const b = $('#pop button'); if (b) b.focus(); };
 const ACT = {
+  older() { land(); const g = $('.gs'); g.scrollBy({ left: -g.clientWidth * .7, behavior: still ? 'instant' : 'smooth' }); }, latest() { $('.gs').scrollTo({ left: 1e5, behavior: still ? 'instant' : 'smooth' }); },
   mine() { join = 2; delete others[picked]; draw(); }, rejoin() { join = 1; draw(); }, skip() { join = 0; draw(); }, sample() { fresh = false; draw(); },
   joined() { join = 0; fresh = true; sport = picked; tab = 'Home'; draw(); jolt($('.mine'), 'spin'); play([innerWidth / 2, -30]); },
   rackets: () => rackets(!isOpen), confirm() { const k = picked, from = mid($(`[data-pick=${k}] .b`)); if (k !== sport) $(`[data-pick=${k}] .b`).style.visibility = 'hidden'; rackets(false); $('#sp').focus({ preventScroll: true }); swap(k, from); }, hit() { jolt($('.mine'), 'swing'); play(mid($('.mine'))); },
