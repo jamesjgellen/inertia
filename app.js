@@ -99,7 +99,7 @@ const V = {
 /* ---- pages carried over from PadelPoints ---- */
 const login = (go, act) => `<div class="stack" style="gap:12px"><label class="box"><span>Username</span><input value="alex" readonly autocomplete="off"></label><label class="box"><span>Password</span><input type="password" value="mock-up" readonly autocomplete="off"></label><p class="sm">Filled in for the mock-up. Nothing here is saved or sent.</p></div><button class="go" data-act="${act}">${go}</button>`;
 const HI = {
-  hi: () => { const p = page(tall(240, 262), '<h1 class="logo">Inertia</h1><p>Know your game.</p>', '<button class="go" data-act="create">Create an account</button><button class="go q" data-act="signin" style="margin-top:-12px">Sign in</button>'); return still ? p : `<div class="run"><div class="stage"><div class="intro"><div class="big" aria-hidden="true">${[...'Inertia'].map((c, i) => `<i style="animation-delay:${i * 45}ms">${c}</i>`).join('')}</div><p class="tag" aria-hidden="true"><span>Know</span> <span>your</span> <span>game.</span></p><button class="dive" data-act="dive">${mouse ? `Scroll${ic('down')}` : `<span class="flip">${ic('down')}</span>Swipe up`}</button></div>${p}</div></div>`; },
+  hi: () => { const p = page(tall(240, 262), '<h1 class="logo">Inertia</h1><p>Know your game.</p>', '<button class="go" data-act="create">Create an account</button><button class="go q" data-act="signin" style="margin-top:-12px">Sign in</button>'); return still ? p : `<div class="run"><div class="stage"><div class="intro"><div class="big" aria-hidden="true">${[...'Inertia'].map((c, i) => `<i style="animation-delay:${i * 45}ms">${i === 5 ? `<b class="stem">ı</b><span class="dot">${img('ball', sport)}</span>` : c}</i>`).join('')}</div><p class="tag" aria-hidden="true"><span>Know</span> <span>your</span> <span>game.</span></p><button class="dive" data-act="dive">${mouse ? `Scroll${ic('down')}` : `<span class="flip">${ic('down')}</span>Swipe up`}</button></div>${p}</div></div>`; },
   in: () => page(tall(250, 420), '<h1>Welcome back</h1>', login('Sign in', 'skip') + '<button class="link" data-act="create" style="text-align:center">New here? Create an account</button>'),
   name: () => page(tall(250, 400), '<h1>Last bit</h1><p>Pick a username. No email needed.</p>', login('Create my account', 'finish')),
   about() { const [k, , q, o] = ASK[step]; return page(tall(166, 526), `<h1>${q()}</h1><p>${step ? `${step + 1} of ${ASK.length}` : "1 of 4. Hidden from other players."}</p>`, `<div class="opts ${o.length > 5 ? 'two' : ''}">${o.map(a => `<button data-ans="${a}" aria-pressed="${about[k] === a}">${a}</button>`).join('')}</div><div class="flex"><button class="link" data-ans="">Rather not say</button><button class="link" data-act="welcome">Skip the rest</button></div>`); }
@@ -162,21 +162,24 @@ function drawJoin(dir) { if (dir) { ghost(dir); requestAnimationFrame(() => { co
   const n = Object.values(others).filter(Boolean).length; b.innerHTML = `<div id="join" class="two"><div class="floor" style="background:${x.pc} url(${pics.floor[picked] || ''}) 0 0/300px"><h1>Played<br>any others?</h1>${img('racket', picked, 'mine')}</div><div class="pickbox"><p class="sm">Tap all that apply. Each one gets its own level.</p><div class="others">${KEYS.filter(k => k !== picked).map(k => `<button class="pick" data-other="${k}" aria-pressed="${!!others[k]}" style="background:${SP[k].pc} url(${pics.floor[k] || ''}) 0 0/220px">${img('racket', k)}${SP[k].name}</button>`).join('')}</div><button class="go" data-act="joined">${n ? `That makes ${n + 1}` : `Just ${x.name.toLowerCase()}`}</button><button class="link" data-act="rejoin">Change my main racket</button></div></div>`; }
 
 /* ---- opening screen, in one flick: the tagline a word at a time, a moment to read it, then the buttons, which set the ball off. It reads the finger itself, so a flick always goes the whole way. ---- */
-const TAP = 1130, END = 2430, BACK = 2020, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
-let at = 0, chasing = 0, ballAt = '', fromEnd = false, speed = 0, flick = 0, held = 0, ball = 'face', ms = 0; /* ball: on the 'face', in the 'toss', at 'home' by the handle, or coming 'back'; ms: how far into that */
-let goal = 0; /* where the finger has asked to be: 0 the start, 1 the buttons; the tagline is all there by .42, and it waits at .5 */
+const TAP = 1130, END = 2430, FALL = 720, TOUCH = 1590, OFF = 1790, HIT = 2390, BACK = 2690, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
+let at = 0, chasing = 0, ballAt = '', fromEnd = false, speed = 0, flick = 0, ball = 'dot', ms = 0; /* ball: it is the 'dot' of the i, in its 'drop' onto the racket, in the 'toss', at 'home' by the handle, or coming 'back'; ms: how far into that */
+let goal = 0; /* where the finger has asked to be: 0 the start, 1 the buttons; the tagline is all there by .42, and it waits at .5 for the dot to drop */
 /* Follows the finger, but a flick can only hurry it so much: the first half takes about as long as reading the words, the second moves at the pace of the ball. READ and MOVE are how long each half takes, in ms, for a normal flick; the hardest flick is a third quicker. */
-const READ = 1500, HOLD = 420, MOVE = 950;
+const READ = 1500, CROUCH = 150, MOVE = 950;
 function chase() {
   if (chasing || join !== 'hi' || !$('.big')) return; let l = performance.now(); speed = 0; chasing = requestAnimationFrame(function go(t) {
-    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(1, t - l)), wait = goal > .5 && at <= .5 && held < HOLD, to = wait ? .5 : goal, gap = to - at; l = t; held = at < .45 ? 0 : wait && at > .49 ? held + d : held;
+    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(1, t - l)), wait = goal > .5 && at <= .5 && ball !== 'toss' && ball !== 'home', to = wait ? .5 : goal, gap = to - at; l = t;
     const top = (gap < 0 ? .5 / 650 : .5 / (at < .5 ? READ : MOVE)) * (1 + .35 * part(flick, .8, 3.5)), want = Math.sign(gap) * Math.min(top, Math.abs(gap) / 110); speed += (want - speed) * (1 - Math.exp(-d / 70)); at = Math.max(0, Math.min(1, Math.abs(gap) < .0008 ? to : at + (Math.abs(speed * d) > Math.abs(gap) ? gap : speed * d)));
-    if (ball === 'toss' || ball === 'back') { ms += d; if (ms >= (ball === 'toss' ? END : BACK)) { ball = ball === 'toss' ? 'home' : 'face'; ms = 0; } }
-    if (ball === 'face' && at > .905) { ball = 'toss'; ms = 0; } else if (ball === 'home' && at < .93) { ball = 'back'; ms = 0; }
-    pose3d(); chasing = at === goal && (ball === 'face' || ball === 'home') ? 0 : requestAnimationFrame(go); });
+    if (ball !== 'dot' && ball !== 'home') ms += d;
+    if (ball === 'drop' && ms >= FALL) { if (goal > .5) { ms -= FALL; ball = 'toss'; } else { ms = TOUCH; ball = 'back'; } } else if (ball === 'toss' && ms >= END) { ball = 'home'; ms = 0; } else if (ball === 'back' && ms >= BACK) { ball = 'dot'; ms = 0; }
+    if (ball === 'dot' && at > .46 && goal > .5) { ball = 'drop'; ms = 0; } else if (ball === 'home' && at < .93) { ball = 'back'; ms = 0; }
+    pose3d(); chasing = at === goal && (ball === 'dot' || ball === 'home') ? 0 : requestAnimationFrame(go); });
 }
 /* 1 plays it, 0 goes back to the start; v is how hard the flick was, in pixels a ms */
 const stepTo = (n, v = 0) => { goal = n > 0 ? 1 : 0; flick = v; chase(); };
+/* the ball between the logo and the racket, on screen: up a little, then down like anything dropped; q runs 0 to 1 and hop is how high it goes first */
+const fall = (a, b, q, hop) => { const s = -hop * q + (1 + hop) * q * q; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * s, Math.max(0, 1 - s), a[2] + (b[2] - a[2]) * ease(q)]; };
 function pose3d() {
   const p = at * .62, big = $('.big'), to = $('.pin .logo'), sub = $('.pin p'), tag = $('.tag'), d = $('.dive'), px = e => parseFloat(getComputedStyle(e).fontSize), fs = +big.dataset.fs || 100, ts = +tag.dataset.fs || 36, top = safe() + 46, e = ease(part(p, .35, .55)), k = 1 + (px(to) / fs - 1) * e, up = 1 - ease(part(p, .41, .56)), sheet = $('#scroll .sheet'), b = $('[data-act=create]');
   /* the tagline comes into focus a word at a time under the big logo, always well under half its size, then the two shrink into the corner together */
@@ -184,10 +187,20 @@ function pose3d() {
   [...tag.children].forEach((w, i) => { const q = part(p, .04 + i * .06, .14 + i * .06), o = out(q); w.style.opacity = q; w.style.transform = q < 1 ? `translateY(${.4 * (1 - o)}em)` : ''; w.style.filter = q > 0 && q < 1 ? `blur(${(9 * (1 - o)).toFixed(1)}px)` : ''; });
   d.style.opacity = 1 - part(p, .02, .1); d.style.pointerEvents = p > .06 ? 'none' : ''; const drop = up * (sheet.offsetHeight + 10); sheet.style.transform = up ? `translateY(${drop}px)` : '';
   const tm = ball === 'toss' ? ms : 0, dip = tm > TAP && tm < TAP + 420 ? Math.sin(Math.PI * Math.min(1, (tm - TAP) / 170)) - .22 * Math.sin(Math.PI * part(tm, TAP + 170, TAP + 420)) : 0, ring = part(tm, TAP + 30, TAP + 620); b.style.transition = 'none'; b.style.transform = '';
+  /* the i: it crouches and springs the ball off, gives when the ball lands back on it, and grows a new little ball when the button is hit */
+  const it = $('.stem'), dot = $('.dot'), u = ball === 'drop' ? ms : ball === 'back' ? ms - HIT : -1, squat = u < 0 ? 0 : ball === 'drop' ? u < CROUCH ? ease(u / CROUCH) : Math.exp((CROUCH - u) / 100) * Math.cos((u - CROUCH) / 45) : 1.3 * Math.exp(-u / 90) * Math.sin(u / 40), pop = part(tm, TAP, TAP + 420), grown = !scene ? 1 : (ball === 'toss' ? pop && 1 - Math.exp(-6 * pop) * Math.cos(9 * pop) : ball === 'home' || (ball === 'back' && ms < OFF) ? 1 : 0) * part(at, .72, .95);
+  it.style.transform = squat ? `scale(${1 + .12 * squat},${1 - .28 * squat})` : ''; dot.style.transform = `translate(-50%,-50%) scale(${grown})`;
+  const asDot = (tx, ty) => {
+    const l = it.parentNode, em = fs * k, bird = sport === 'badminton' ? 1 : 0, D = [lx + k * (l.offsetLeft + (l.offsetWidth + .045 * fs) / 2) + .05 * em * bird, ly + (.17 - .09 * bird) * em, (.23 - .08 * bird) * em], low = .15 * em * squat, spin = 4; let v = [D[0], D[1], 1, D[2]], ang = 1, fly = false;
+    if (ball === 'drop') { if (ms < CROUCH) v[1] += low; else { const q = (ms - CROUCH) / (FALL - CROUCH), f = scene.face(); v = fall([D[0], D[1] + .15 * em, D[2]], f, q, .8); ang = 1 - q; fly = true; } scene.turn(REST); }
+    else if (ball === 'back') { const w = ms - HIT; scene.turn(REST, scene.flip(ms, TOUCH + 20, OFF)); if (w < 0) { const q = 1 - (ms - OFF) / (HIT - OFF); v = fall(D, scene.face(scene.TOSS.a), q, .5); ang = 1 - q; fly = true; } else if (w < 125) v[1] += low; else { const q = part(w, 125, BACK - HIT); v[1] -= .09 * em * 4 * q * (1 - q); } }
+    else scene.turn(REST);
+    scene.place(tx, ty, v[0], v[1], .5 * v[2], v[3], -spin * ang, 0, fly); return [v[0], v[1]];
+  };
   if (scene) {
     scene.open(.1 * part(p, 0, .36) + .9 * ease(part(p, .33, .555)), y0 + ts * 1.2 + 8, app.clientHeight - 104);
-    const now = ball === 'home' ? 'rest' : 'roll', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'roll' ? '<canvas></canvas>' : ''; if (now === 'rest') { scene.turn(REST); scene.ballBack(0); } }
-    if (now === 'roll') { const r = b.getBoundingClientRect(), a = app.getBoundingClientRect(), home = scene.home(), y = r.top - a.top - drop, mx = r.left - a.left + r.width / 2, [bx, by, over = true] = scene[ball === 'back' ? 'lob' : 'toss'](ms, mx + (home[0] - mx) * .4, y - home[2] / 2 + 1), c = fly.firstChild; fly.style.transform = `translate(${bx}px,${by}px)`; c.style.display = over ? '' : 'none'; if (over) scene.stamp(c, bx, by); }
+    const now = ball === 'home' ? 'rest' : 'roll', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'roll' ? `<canvas${ball === 'dot' ? ' class="in"' : ''}></canvas>` : ''; if (now === 'rest') { scene.turn(REST); scene.ballBack(0); } }
+    if (now === 'roll') { const r = b.getBoundingClientRect(), a = app.getBoundingClientRect(), home = scene.home(), y = r.top - a.top - drop, mx = r.left - a.left + r.width / 2, tx = mx + (home[0] - mx) * .4, ty = y - home[2] / 2 + 1, [bx, by, over = true] = ball === 'toss' ? scene.toss(ms, tx, ty) : ball === 'back' && ms < OFF ? scene.lob(ms, tx, ty) : asDot(tx, ty), c = fly.firstChild; fly.style.transform = `translate(${bx}px,${by}px)`; c.style.display = over ? '' : 'none'; if (over) scene.stamp(c, bx, by); }
   }
   /* the button gives under the ball and springs back */
   if (dip) b.style.transform = `translateY(${4 * dip}px) scale(${1 - .008 * dip},${1 - .055 * dip})`; b.style.boxShadow = ring > 0 && ring < 1 ? `0 0 0 ${10 * out(ring)}px color-mix(in srgb, currentColor 0%, ${SP[sport].c} ${Math.round(24 * (1 - ring))}%)` : '';
@@ -196,7 +209,7 @@ function pose3d() {
 function settle() { cancelAnimationFrame(chasing); chasing = 0; at = 1; goal = 0; ball = 'home'; ms = 0; ballAt = ''; $('#fly').innerHTML = ''; if (scene) { scene.turn(REST); scene.ballBack(0); } }
 function openUp() {
   const box = $('#scroll'), big = $('.big'); cancelAnimationFrame(chasing); chasing = 0; ballAt = ''; $('#fly').innerHTML = ''; if (!big) { if (scene) { scene.slide(0); scene.ballBack(.4); } return; }
-  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) goal = 1; fromEnd = false; at = goal = Math.round(goal); ball = at ? 'home' : 'face'; ms = held = 0; box.scrollTop = 0;
+  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) goal = 1; fromEnd = false; at = goal = Math.round(goal); ball = at ? 'home' : 'dot'; ms = 0; box.scrollTop = 0;
   if (at === 1 && scene) { const o = scene.open; scene.open = () => {}; pose3d(); scene.open = o; } else pose3d(); if (document.fonts) document.fonts.ready.then(() => { if (big.isConnected) { d3(big); if (!at) pose3d(); } });
 }
 /* the big logo fills the width of the screen */
