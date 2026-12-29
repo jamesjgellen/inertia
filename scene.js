@@ -130,11 +130,12 @@ function makeScene(app, canvas, still) {
     for (let i = 0; i < 60; i++) { d = K.L / (u(b) - u(a)); t = K.L / 2 - u(b) * d; if (f * (K.W / 2 + .3) / (d * (1 - u(b) * cs)) < w / 2 - 12) break; a += 4; b -= 2; }
     return { p: [0, d * sn, t + d * cs], t: [0, 0, t], l: [0, 0, K.L * .7], far: 1 }; };
   /* Home: the whole racket, tip to butt, between the score and the white panel */
+  const TEE = [.128, -.25]; /* where the ball waits to be hit on the opening screen */
   const strip = () => app.querySelector('.back .gs');
-  const rest = k => {
-    const [x, z] = KIT[k].at, h = app.clientHeight, hero = app.querySelector('.hero'), txt = app.querySelector('.pin'), top = txt ? txt.offsetHeight + 34 : 150, bot = (hero ? hero.offsetHeight : h * .6) - (strip() ? +strip().dataset.h + 2 : 14), c = cam.clone(); let m = 1, q = 0;
+  const rest = (k, T0, B0) => {
+    const [x, z] = KIT[k].at, h = app.clientHeight, hero = app.querySelector('.hero'), txt = app.querySelector('.pin'), top = T0 || (txt ? txt.offsetHeight + 34 : 150), bot = B0 || (hero ? hero.offsetHeight : h * .6) - (strip() ? +strip().dataset.h + 2 : 14), c = cam.clone(); let m = 1, q = 0;
     const y = (px, pz) => (1 - new T.Vector3(px, .01, pz).project(c).y) / 2 * h, set = () => { c.position.set(x + .265 * m, 1.5 * m, z + .515 * m + q); c.lookAt(x, 0, z + q); c.updateMatrixWorld(); };
-    for (let i = 0; i < 50; i++) { for (let j = 0; j < 4; j++) { set(); q += (y(x + .111, z + .1) - bot) * m * .0013; } set(); if (y(x - .126, z - .334) >= top) break; m += .03; }
+    for (let i = 0; i < 50; i++) { for (let j = 0; j < 4; j++) { set(); q += (y(x + .111, z + .1) - bot) * m * .0013; } set(); if (y(x - .126, z - .334) >= top && (!T0 || new T.Vector3(x + TEE[0], .03, z + TEE[1]).project(c).x < .72)) break; m += .03; }
     return { p: [x + .265 * m, 1.5 * m, z + .515 * m + q], t: [x, 0, z + q], l: [x, z + q * .7, .62 * m + .08] }; };
   const VIEW = (k, v) => { const [x, z] = v === 'left' || v === 'right' ? KIT[k].hd : KIT[k].at, L = KIT[k].L;
     if (v === 'map') return fit(k, .84, k === 'padel' ? 58 : 18);
@@ -170,7 +171,14 @@ function makeScene(app, canvas, still) {
     drop() { const l = lay(sport); act('drop', 900, q => { const e = bounce(q); l.r.position.y = l.y0 + (1 - e) * .5; l.r.rotation.z = l.sr.rotation.z = .5 + (1 - Math.min(1, q * 1.5)) * 2.2; l.sr.material.opacity = l.sr.userData.o * Math.max(0, 1 - (1 - e) * 5); }, true); if (!strip()) api.ballBack(.7); },
     /* swing the racket and send the ball away; ballBack returns it */
     swing() { const l = lay(sport); act('drop', 520, q => { l.r.rotation.z = .5 + (q < .35 ? -q / .35 * .5 : q < .6 ? -.5 + (q - .35) / .25 * 1.0 : .5 * (1 - (q - .6) / .4)); l.r.position.y = l.y0 + Math.sin(q * PI) * .05; l.sr.rotation.z = l.r.rotation.z; l.sr.material.opacity = l.sr.userData.o * (1 - .8 * Math.sin(q * PI)); }, true); },
-    ballBack(h = .45) { const l = lay(sport); if (view !== 'home') return; l.b.visible = l.sb.visible = true; l.b.scale.setScalar(1); l.b.position.set(.1, 0, -.045); l.sb.position.set(.1, .0045, -.045); act('ball', 1150, q => { const e = bounce(q); l.b.position.y = RAD[sport] + (1 - e) * h; l.sb.material.opacity = l.sb.userData.o * Math.max(0, 1 - (1 - e) * h * 9); if (sport !== 'badminton') l.s.rotation.x = l.home.x + (1 - q) * (1 - q) * 6; }, true); },
+    ballBack(h = .45, bx = .1, bz = -.045) { const l = lay(sport); if (view !== 'home') return; l.b.visible = l.sb.visible = true; l.b.scale.setScalar(1); l.b.position.set(bx, 0, bz); l.sb.position.set(bx, .0045, bz); act('ball', 1150, q => { const e = bounce(q); l.b.position.y = RAD[sport] + (1 - e) * h; l.sb.material.opacity = l.sb.userData.o * Math.max(0, 1 - (1 - e) * h * 9); if (sport !== 'badminton') l.s.rotation.x = l.home.x + (1 - q) * (1 - q) * 6; }, true); },
+    /* opening screen: the camera eases from a close-up to its usual place as you scroll */
+    open(q, top, bot) { if (view !== 'home') return; const id = [sport, top, bot, app.clientWidth, app.clientHeight].join(); if (!api.shot || api.shot.id !== id) api.shot = { id, a: rest(sport, top, bot), b: rest(sport) }; const { a: near } = api.shot; if (!near.moved) { near.moved = true; for (const p of [near.p, near.t]) { p[0] -= .04; p[2] += .022; } } const { a, b } = api.shot, v = (p, r) => new T.Vector3(...p).lerp(new T.Vector3(...r), q); acts.delete('cam'); P.copy(v(a.p, b.p)); Q.copy(v(a.t, b.t)); lit(...a.l.map((n, i) => n + (b.l[i] - n) * q)); if (!running) draw(); },
+    tee(h) { api.ballBack(h, ...TEE); },
+    /* turn the racket about the hand; .5 is lying at rest */
+    turn(r, up = 0) { const l = lay(sport); acts.delete('drop'); [l.r, l.sr].forEach(o => { o.position.x = .0998 - Math.sin(r) * .302; o.position.z = .08 - Math.cos(r) * .302; o.rotation.z = r; o.visible = true; }); l.r.position.y = l.y0 + up; l.sr.material.opacity = l.sr.userData.o * (1 - Math.min(.8, up * 12)); R.shadowMap.needsUpdate = true; if (!running) draw(); },
+    /* where a spot by the racket is on screen, and how big the ball looks there */
+    spot(x = .1, z = -.045) { const [ax, az] = KIT[sport].at, r = RAD[sport]; cam.updateMatrixWorld(); const f = d => { const p = new T.Vector3(ax + x + d, r, az + z).project(cam); return [(p.x + 1) / 2 * app.clientWidth, (1 - p.y) / 2 * app.clientHeight]; }, a = f(0), b = f(r); return [a[0], a[1], 2 * Math.hypot(a[0] - b[0], a[1] - b[1])]; },
     clip() { const l = lay(sport); act('clip', 650, q => { const z = q - 1; l.p.position.y = -.375 + .066 * (1 + 2.9 * z * z * z + 1.9 * z * z); }, true); },
     project(k, v, pts) { const V = VIEW(k, v), c = cam.clone(); c.position.set(...V.p); c.lookAt(...V.t); c.updateMatrixWorld(); return pts.map(([x, z]) => { const p = new T.Vector3(x, 0, z).project(c); return [(p.x + 1) / 2 * app.clientWidth, (1 - p.y) / 2 * app.clientHeight]; }); },
     /* slide the racket off court to make room for the graph; 0 is home, 1 is gone */
