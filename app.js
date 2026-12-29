@@ -162,13 +162,13 @@ function drawJoin(dir) { if (dir) { ghost(dir); requestAnimationFrame(() => { co
   const n = Object.values(others).filter(Boolean).length; b.innerHTML = `<div id="join" class="two"><div class="floor" style="background:${x.pc} url(${pics.floor[picked] || ''}) 0 0/300px"><h1>Played<br>any others?</h1>${img('racket', picked, 'mine')}</div><div class="pickbox"><p class="sm">Tap all that apply. Each one gets its own level.</p><div class="others">${KEYS.filter(k => k !== picked).map(k => `<button class="pick" data-other="${k}" aria-pressed="${!!others[k]}" style="background:${SP[k].pc} url(${pics.floor[k] || ''}) 0 0/220px">${img('racket', k)}${SP[k].name}</button>`).join('')}</div><button class="go" data-act="joined">${n ? `That makes ${n + 1}` : `Just ${x.name.toLowerCase()}`}</button><button class="link" data-act="rejoin">Change my main racket</button></div></div>`; }
 
 /* ---- opening screen: scrolling moves the logo, tagline and buttons. Once you reach the end, the ball rolls off the racket by itself, at its own speed. ---- */
-const TAP = 1150, HOME = 1050, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
+const TAP = 1130, END = 2430, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
 let at = 0, chasing = 0, ballAt = '', fromEnd = false, riding = 0, ms = 0; /* ms: how far into its roll the ball is */
 const depth = () => { const b = $('#scroll'), m = b.scrollHeight - b.clientHeight; return m > 0 ? Math.max(0, Math.min(1, b.scrollTop / m)) : 1; };
 /* stays on your finger, with just enough give to take out the steps */
 function chase() {
   if (chasing || join !== 'hi' || !$('.big')) return; let l = performance.now(); chasing = requestAnimationFrame(function go(t) {
-    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(0, t - l)); l = t; at += (depth() - at) * (1 - Math.exp(-d / 80)); if (Math.abs(depth() - at) < .0006) at = depth(); const going = at > .905 || (ms > 0 && at > .75); ms = going ? Math.min(TAP + HOME, ms + d) : Math.max(0, Math.min(ms, TAP) - d * 3); pose3d(); chasing = at === depth() && ms === (going ? TAP + HOME : 0) ? 0 : requestAnimationFrame(go); });
+    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(0, t - l)); l = t; at += (depth() - at) * (1 - Math.exp(-d / 80)); if (Math.abs(depth() - at) < .0006) at = depth(); const going = at > .905 || (ms > 0 && at > .75); ms = going ? Math.min(END, ms + d) : Math.max(0, Math.min(ms, TAP) - d * 3); pose3d(); chasing = at === depth() && ms === (going ? END : 0) ? 0 : requestAnimationFrame(go); });
 }
 /* tapping the hint scrolls it for you; touching the screen takes over */
 function ride() { const b = $('#scroll'), from = b.scrollTop, far = b.scrollHeight - b.clientHeight - from, time = 900 + 2900 * far / (far + from || 1), my = ++riding; let t0 = 0; requestAnimationFrame(function go(t) { if (my !== riding || join !== 'hi') return; t0 = t0 || t; const q = Math.min(1, (t - t0) / time); b.scrollTop = from + far * (q * .7 + ease(q) * .3); if (q < 1) requestAnimationFrame(go); }); }
@@ -178,20 +178,20 @@ function pose3d() {
   const lx = 20 + (to.offsetLeft - 20) * e, ly = top + (to.offsetTop - top) * e, y0 = top + fs + 10; big.style.transform = `translate(${lx}px,${ly}px) scale(${k})`; tag.style.transform = `translate(${22 + (sub.offsetLeft - 22) * e}px,${y0 + (sub.offsetTop - y0) * e}px) scale(${1 + (px(sub) / ts - 1) * e})`;
   [...tag.children].forEach((w, i) => { const q = part(p, .04 + i * .06, .14 + i * .06), o = out(q); w.style.opacity = q; w.style.transform = q < 1 ? `translateY(${.4 * (1 - o)}em)` : ''; w.style.filter = q > 0 && q < 1 ? `blur(${(9 * (1 - o)).toFixed(1)}px)` : ''; });
   d.style.opacity = 1 - part(p, .34, .44); d.style.pointerEvents = p > .4 ? 'none' : ''; const drop = up * (sheet.offsetHeight + 10); sheet.style.transform = up ? `translateY(${drop}px)` : '';
-  const dip = ms > TAP && ms < TAP + 260 ? Math.sin(Math.PI * part(ms, TAP, TAP + 260)) : 0; b.style.transition = 'none'; b.style.transform = '';
+  const dip = ms > TAP && ms < TAP + 420 ? Math.sin(Math.PI * Math.min(1, (ms - TAP) / 170)) - .22 * Math.sin(Math.PI * part(ms, TAP + 170, TAP + 420)) : 0, ring = part(ms, TAP + 30, TAP + 620); b.style.transition = 'none'; b.style.transform = '';
   if (scene) {
-    scene.open(.1 * part(p, 0, .36) + .9 * ease(part(p, .33, .555)), y0 + ts * 1.2 + 8, app.clientHeight - 104); scene.turn(REST + .035 * Math.sin(Math.PI * part(ms, 150, 1300)));
-    const now = ms < TAP + HOME ? 'roll' : 'rest', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'roll' ? '<canvas></canvas>' : ''; if (now === 'rest') scene.ballBack(0); }
-    if (now === 'roll') { const r = b.getBoundingClientRect(), a = app.getBoundingClientRect(), home = scene.home(), y = r.top - a.top - drop, [bx, by] = scene.roll(ms < TAP ? Math.pow(ms / TAP, 1.8) : 1 + out(part(ms, TAP, TAP + HOME)), home[0], y - home[2] / 2 + 1), over = by + home[2] * (sport === 'badminton' ? 2 : 1) > sheet.getBoundingClientRect().top - a.top, c = fly.firstChild; c.style.display = over ? '' : 'none'; fly.style.transform = `translate(${bx}px,${by}px)`; if (over) scene.stamp(c, bx, by); }
+    scene.open(.1 * part(p, 0, .36) + .9 * ease(part(p, .33, .555)), y0 + ts * 1.2 + 8, app.clientHeight - 104);
+    const now = ms < END ? 'roll' : 'rest', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'roll' ? '<canvas></canvas>' : ''; if (now === 'rest') { scene.turn(REST); scene.ballBack(0); } }
+    if (now === 'roll') { const r = b.getBoundingClientRect(), a = app.getBoundingClientRect(), home = scene.home(), y = r.top - a.top - drop, mx = r.left - a.left + r.width / 2, [bx, by] = scene.toss(ms, mx + (home[0] - mx) * .4, y - home[2] / 2 + 1), c = fly.firstChild; fly.style.transform = `translate(${bx}px,${by}px)`; scene.stamp(c, bx, by); }
   }
-  /* a light press, as if a finger had just touched it */
-  if (dip) b.style.transform = `translateY(${1.5 * dip}px) scale(${1 - .014 * dip})`;
+  /* the button gives under the ball and springs back */
+  if (dip) b.style.transform = `translateY(${4 * dip}px) scale(${1 - .008 * dip},${1 - .055 * dip})`; b.style.boxShadow = ring > 0 && ring < 1 ? `0 0 0 ${10 * out(ring)}px color-mix(in srgb, currentColor 0%, ${SP[sport].c} ${Math.round(24 * (1 - ring))}%)` : '';
 }
 /* leave everything tidy, wherever it had got to */
-function settle() { cancelAnimationFrame(chasing); chasing = 0; riding++; at = 1; ms = TAP + HOME; ballAt = ''; $('#fly').innerHTML = ''; if (scene) { scene.turn(REST); scene.ballBack(0); } }
+function settle() { cancelAnimationFrame(chasing); chasing = 0; riding++; at = 1; ms = END; ballAt = ''; $('#fly').innerHTML = ''; if (scene) { scene.turn(REST); scene.ballBack(0); } }
 function openUp() {
   const box = $('#scroll'), big = $('.big'); cancelAnimationFrame(chasing); chasing = 0; ballAt = ''; $('#fly').innerHTML = ''; if (!big) { if (scene) { scene.slide(0); scene.ballBack(.4); } return; }
-  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) box.scrollTop = 1e5; fromEnd = false; riding++; at = depth() > .5 ? 1 : 0; ms = at ? TAP + HOME : 0; box.scrollTop = at ? 1e5 : 0;
+  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) box.scrollTop = 1e5; fromEnd = false; riding++; at = depth() > .5 ? 1 : 0; ms = at ? END : 0; box.scrollTop = at ? 1e5 : 0;
   if (at && scene) { const o = scene.open; scene.open = () => {}; pose3d(); scene.open = o; } else pose3d(); if (document.fonts) document.fonts.ready.then(() => { if (big.isConnected) { d3(big); if (!at) pose3d(); } });
 }
 /* the big logo fills the width of the screen */
