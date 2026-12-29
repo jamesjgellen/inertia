@@ -161,53 +161,55 @@ function rackets(show) { if (show === isOpen) return; isOpen = show; const b = $
 function drawJoin(dir) { if (dir) { ghost(dir); requestAnimationFrame(() => { const j = $('#join'); if (j && !still) j.animate([{ transform: `translateX(${dir * app.clientWidth}px)` }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.3,.9,.3,1)' }); }); } $('#scroll').classList.remove('rise'); const b = $('#scroll'), x = SP[picked]; b.scrollTop = 0; $('#panel').innerHTML = ''; if (join === 1) { b.innerHTML = `<div id="join">${rackBox("What's your racket?")}<div class="pickbox">${sayBox}<button class="go" id="ok" data-act="mine"></button><button class="link" data-act="signin">I already have an account</button></div></div>`; say(); centre(picked); follow(); nudge(1000, 3); return; }
   const n = Object.values(others).filter(Boolean).length; b.innerHTML = `<div id="join" class="two"><div class="floor" style="background:${x.pc} url(${pics.floor[picked] || ''}) 0 0/300px"><h1>Played<br>any others?</h1>${img('racket', picked, 'mine')}</div><div class="pickbox"><p class="sm">Tap all that apply. Each one gets its own level.</p><div class="others">${KEYS.filter(k => k !== picked).map(k => `<button class="pick" data-other="${k}" aria-pressed="${!!others[k]}" style="background:${SP[k].pc} url(${pics.floor[k] || ''}) 0 0/220px">${img('racket', k)}${SP[k].name}</button>`).join('')}</div><button class="go" data-act="joined">${n ? `That makes ${n + 1}` : `Just ${x.name.toLowerCase()}`}</button><button class="link" data-act="rejoin">Change my main racket</button></div></div>`; }
 
-/* ---- opening screen, in two flicks: first the tagline, then the buttons, which set the ball off. It reads the finger itself, so one flick is always exactly one step. ---- */
-const TAP = 1130, END = 2430, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
-let at = 0, chasing = 0, ballAt = '', fromEnd = false, speed = 0, flick = 0, ms = 0; /* ms: how far into its roll the ball is */
-let goal = 0; /* where the finger has asked to be: 0 the start, .5 the tagline, 1 the buttons */
+/* ---- opening screen, in one flick: the tagline a word at a time, a moment to read it, then the buttons, which set the ball off. It reads the finger itself, so a flick always goes the whole way. ---- */
+const TAP = 1130, END = 2430, BACK = 2020, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
+let at = 0, chasing = 0, ballAt = '', fromEnd = false, speed = 0, flick = 0, held = 0, ball = 'face', ms = 0; /* ball: on the 'face', in the 'toss', at 'home' by the handle, or coming 'back'; ms: how far into that */
+let goal = 0; /* where the finger has asked to be: 0 the start, 1 the buttons; the tagline is all there by .42, and it waits at .5 */
 /* Follows the finger, but a flick can only hurry it so much: the first half takes about as long as reading the words, the second moves at the pace of the ball. READ and MOVE are how long each half takes, in ms, for a normal flick; the hardest flick is a third quicker. */
-const READ = 1500, MOVE = 900;
+const READ = 1500, HOLD = 420, MOVE = 950;
 function chase() {
   if (chasing || join !== 'hi' || !$('.big')) return; let l = performance.now(); speed = 0; chasing = requestAnimationFrame(function go(t) {
-    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(1, t - l)), to = goal, gap = to - at; l = t;
+    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(1, t - l)), wait = goal > .5 && at <= .5 && held < HOLD, to = wait ? .5 : goal, gap = to - at; l = t; held = at < .45 ? 0 : wait && at > .49 ? held + d : held;
     const top = (gap < 0 ? .5 / 650 : .5 / (at < .5 ? READ : MOVE)) * (1 + .35 * part(flick, .8, 3.5)), want = Math.sign(gap) * Math.min(top, Math.abs(gap) / 110); speed += (want - speed) * (1 - Math.exp(-d / 70)); at = Math.max(0, Math.min(1, Math.abs(gap) < .0008 ? to : at + (Math.abs(speed * d) > Math.abs(gap) ? gap : speed * d)));
-    const going = at > .905 || (ms > 0 && at > .75); ms = going ? Math.min(END, ms + d) : Math.max(0, Math.min(ms, TAP) - d * 3); pose3d(); chasing = at === goal && ms === (going ? END : 0) ? 0 : requestAnimationFrame(go); });
+    if (ball === 'toss' || ball === 'back') { ms += d; if (ms >= (ball === 'toss' ? END : BACK)) { ball = ball === 'toss' ? 'home' : 'face'; ms = 0; } }
+    if (ball === 'face' && at > .905) { ball = 'toss'; ms = 0; } else if (ball === 'home' && at < .93) { ball = 'back'; ms = 0; }
+    pose3d(); chasing = at === goal && (ball === 'face' || ball === 'home') ? 0 : requestAnimationFrame(go); });
 }
-/* one step on or back; v is how hard the flick was, in pixels a ms */
-const stepTo = (n, v = 0) => { goal = Math.max(0, Math.min(2, n)) / 2; flick = v; chase(); };
+/* 1 plays it, 0 goes back to the start; v is how hard the flick was, in pixels a ms */
+const stepTo = (n, v = 0) => { goal = n > 0 ? 1 : 0; flick = v; chase(); };
 function pose3d() {
   const p = at * .62, big = $('.big'), to = $('.pin .logo'), sub = $('.pin p'), tag = $('.tag'), d = $('.dive'), px = e => parseFloat(getComputedStyle(e).fontSize), fs = +big.dataset.fs || 100, ts = +tag.dataset.fs || 36, top = safe() + 46, e = ease(part(p, .35, .55)), k = 1 + (px(to) / fs - 1) * e, up = 1 - ease(part(p, .41, .56)), sheet = $('#scroll .sheet'), b = $('[data-act=create]');
   /* the tagline comes into focus a word at a time under the big logo, always well under half its size, then the two shrink into the corner together */
   const lx = 20 + (to.offsetLeft - 20) * e, ly = top + (to.offsetTop - top) * e, y0 = top + fs + 10; big.style.transform = `translate(${lx}px,${ly}px) scale(${k})`; tag.style.transform = `translate(${22 + (sub.offsetLeft - 22) * e}px,${y0 + (sub.offsetTop - y0) * e}px) scale(${1 + (px(sub) / ts - 1) * e})`;
   [...tag.children].forEach((w, i) => { const q = part(p, .04 + i * .06, .14 + i * .06), o = out(q); w.style.opacity = q; w.style.transform = q < 1 ? `translateY(${.4 * (1 - o)}em)` : ''; w.style.filter = q > 0 && q < 1 ? `blur(${(9 * (1 - o)).toFixed(1)}px)` : ''; });
-  d.style.opacity = 1 - part(p, .34, .44); d.style.pointerEvents = p > .4 ? 'none' : ''; const drop = up * (sheet.offsetHeight + 10); sheet.style.transform = up ? `translateY(${drop}px)` : '';
-  const dip = ms > TAP && ms < TAP + 420 ? Math.sin(Math.PI * Math.min(1, (ms - TAP) / 170)) - .22 * Math.sin(Math.PI * part(ms, TAP + 170, TAP + 420)) : 0, ring = part(ms, TAP + 30, TAP + 620); b.style.transition = 'none'; b.style.transform = '';
+  d.style.opacity = 1 - part(p, .02, .1); d.style.pointerEvents = p > .06 ? 'none' : ''; const drop = up * (sheet.offsetHeight + 10); sheet.style.transform = up ? `translateY(${drop}px)` : '';
+  const tm = ball === 'toss' ? ms : 0, dip = tm > TAP && tm < TAP + 420 ? Math.sin(Math.PI * Math.min(1, (tm - TAP) / 170)) - .22 * Math.sin(Math.PI * part(tm, TAP + 170, TAP + 420)) : 0, ring = part(tm, TAP + 30, TAP + 620); b.style.transition = 'none'; b.style.transform = '';
   if (scene) {
     scene.open(.1 * part(p, 0, .36) + .9 * ease(part(p, .33, .555)), y0 + ts * 1.2 + 8, app.clientHeight - 104);
-    const now = ms < END ? 'roll' : 'rest', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'roll' ? '<canvas></canvas>' : ''; if (now === 'rest') { scene.turn(REST); scene.ballBack(0); } }
-    if (now === 'roll') { const r = b.getBoundingClientRect(), a = app.getBoundingClientRect(), home = scene.home(), y = r.top - a.top - drop, mx = r.left - a.left + r.width / 2, [bx, by] = scene.toss(ms, mx + (home[0] - mx) * .4, y - home[2] / 2 + 1), c = fly.firstChild; fly.style.transform = `translate(${bx}px,${by}px)`; scene.stamp(c, bx, by); }
+    const now = ball === 'home' ? 'rest' : 'roll', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'roll' ? '<canvas></canvas>' : ''; if (now === 'rest') { scene.turn(REST); scene.ballBack(0); } }
+    if (now === 'roll') { const r = b.getBoundingClientRect(), a = app.getBoundingClientRect(), home = scene.home(), y = r.top - a.top - drop, mx = r.left - a.left + r.width / 2, [bx, by, over = true] = scene[ball === 'back' ? 'lob' : 'toss'](ms, mx + (home[0] - mx) * .4, y - home[2] / 2 + 1), c = fly.firstChild; fly.style.transform = `translate(${bx}px,${by}px)`; c.style.display = over ? '' : 'none'; if (over) scene.stamp(c, bx, by); }
   }
   /* the button gives under the ball and springs back */
   if (dip) b.style.transform = `translateY(${4 * dip}px) scale(${1 - .008 * dip},${1 - .055 * dip})`; b.style.boxShadow = ring > 0 && ring < 1 ? `0 0 0 ${10 * out(ring)}px color-mix(in srgb, currentColor 0%, ${SP[sport].c} ${Math.round(24 * (1 - ring))}%)` : '';
 }
 /* leave everything tidy, wherever it had got to */
-function settle() { cancelAnimationFrame(chasing); chasing = 0; at = 1; goal = 0; ms = END; ballAt = ''; $('#fly').innerHTML = ''; if (scene) { scene.turn(REST); scene.ballBack(0); } }
+function settle() { cancelAnimationFrame(chasing); chasing = 0; at = 1; goal = 0; ball = 'home'; ms = 0; ballAt = ''; $('#fly').innerHTML = ''; if (scene) { scene.turn(REST); scene.ballBack(0); } }
 function openUp() {
   const box = $('#scroll'), big = $('.big'); cancelAnimationFrame(chasing); chasing = 0; ballAt = ''; $('#fly').innerHTML = ''; if (!big) { if (scene) { scene.slide(0); scene.ballBack(.4); } return; }
-  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) goal = 1; fromEnd = false; at = goal = Math.round(goal * 2) / 2; ms = at === 1 ? END : 0; box.scrollTop = 0;
+  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) goal = 1; fromEnd = false; at = goal = Math.round(goal); ball = at ? 'home' : 'face'; ms = held = 0; box.scrollTop = 0;
   if (at === 1 && scene) { const o = scene.open; scene.open = () => {}; pose3d(); scene.open = o; } else pose3d(); if (document.fonts) document.fonts.ready.then(() => { if (big.isConnected) { d3(big); if (!at) pose3d(); } });
 }
 /* the big logo fills the width of the screen */
 function d3(big) { const fit = e => { e.style.fontSize = '100px'; const fs = Math.floor(100 * (app.clientWidth - 40) / e.offsetWidth); e.style.fontSize = fs + 'px'; e.dataset.fs = fs; }; fit(big); const t = $('.tag'); t.dataset.fs = Math.round(big.dataset.fs * .325); t.style.fontSize = t.dataset.fs + 'px'; $('.dive').style.top = app.clientHeight - 92 + 'px'; }
 { const b = $('#scroll'), on = () => join === 'hi' && $('.big'); let last = 0, went = 0, g = null, moved = 0;
-  b.addEventListener('pointerdown', e => { if (!on() || !e.isPrimary || e.button) return; moved = 0; g = { id: e.pointerId, y: e.clientY, n: Math.round(goal * 2), ly: e.clientY, lt: performance.now(), v: 0, on: false }; });
-  b.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id || !on()) return; const up = g.y - e.clientY, t = performance.now(); if (t > g.lt) { g.v = g.v * .4 + (g.ly - e.clientY) / (t - g.lt) * .6; g.ly = e.clientY; g.lt = t; } if (!g.on && Math.abs(up) < 8) return; if (!g.on) { g.on = true; try { b.setPointerCapture(g.id); } catch {} } moved = Math.abs(up); goal = Math.max(0, g.n - 1, Math.min(2, g.n + 1, g.n + up / 380)) / 2; flick = 0; chase(); });
+  b.addEventListener('pointerdown', e => { if (!on() || !e.isPrimary || e.button) return; moved = 0; g = { id: e.pointerId, y: e.clientY, n: Math.round(goal), ly: e.clientY, lt: performance.now(), v: 0, on: false }; });
+  b.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id || !on()) return; const up = g.y - e.clientY, t = performance.now(); if (t > g.lt) { g.v = g.v * .4 + (g.ly - e.clientY) / (t - g.lt) * .6; g.ly = e.clientY; g.lt = t; } if (!g.on && Math.abs(up) < 8) return; if (!g.on) { g.on = true; try { b.setPointerCapture(g.id); } catch {} } moved = Math.abs(up); goal = Math.max(0, Math.min(1, g.n + up / 760)); flick = 0; chase(); });
   const done = e => { if (!g || e.pointerId !== g.id) return; const { n, y, v, on: was } = g, up = y - e.clientY; g = null; setTimeout(() => { moved = 0; }, 60); if (was && on()) stepTo(n + (e.type === 'pointerup' && Math.abs(up) > 24 && up * v >= 0 ? Math.sign(up) : 0), Math.abs(v)); }; b.addEventListener('pointerup', done); b.addEventListener('pointercancel', done);
   b.addEventListener('touchmove', e => { if (on() && e.cancelable) e.preventDefault(); }, { passive: false });
   b.addEventListener('click', e => { if (moved > 10 && on()) { e.stopPropagation(); e.preventDefault(); } moved = 0; }, true);
-  b.addEventListener('focusin', e => { if (on() && e.target.matches('.sheet :focus-visible')) stepTo(2); });
-  addEventListener('keydown', e => { const k = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key]; if (k && on()) { e.preventDefault(); stepTo(Math.round(goal * 2) + k); } });
-  b.addEventListener('wheel', e => { if (!on() || e.ctrlKey || !e.deltaY) return; e.preventDefault(); const n = performance.now(), fresh = n - last > 160; last = n; if ((fresh && n - went > 500) || n - went > 1500) { went = n; stepTo(Math.round(goal * 2) + Math.sign(e.deltaY)); } }, { passive: false }); }
+  b.addEventListener('focusin', e => { if (on() && e.target.matches('.sheet :focus-visible')) stepTo(1); });
+  addEventListener('keydown', e => { const k = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key]; if (k && on()) { e.preventDefault(); stepTo(k); } });
+  b.addEventListener('wheel', e => { if (!on() || e.ctrlKey || !e.deltaY) return; e.preventDefault(); const n = performance.now(), fresh = n - last > 160; last = n; if ((fresh && n - went > 500) || n - went > 1500) { went = n; stepTo(e.deltaY); } }, { passive: false }); }
 
 /* ---- actions ---- */
 const pop = (h, floor) => { const p = $('#pop'); p.innerHTML = h; p.classList.toggle('on', !!h); p.style.background = h ? `${SP[sport].pc} url(${pics.floor[sport] || ''}) 0 0/300px` : ''; $('#scroll').inert = $('#tabs').inert = $('#bar').inert = !!h; const b = $('.go', p); if (b) b.focus({ preventScroll: true }); }, mid = e => { const b = e.getBoundingClientRect(), a = app.getBoundingClientRect(); return [b.left - a.left + b.width / 2, b.top - a.top + b.height / 2]; }, rain = () => still ? '' : Array.from({ length: 9 }, (_, i) => `<i class="bl" style="left:${4 + i * 11}%;--y:${[540, 640, 590, 690, 560, 660, 610, 700, 570][i]}px;animation-delay:${[0, .5, .2, .9, .35, 1.2, .7, .1, 1][i]}s">${img('ball', sport)}</i>`).join('');
@@ -241,7 +243,7 @@ const ACT = {
     const q = mid(bl), bs = scene.ballPx() / 40 * .86; run(bl, [{ transform: `translate(${w.ball[0] - q[0]}px,${w.ball[1] - q[1]}px) scale(${bs})` }, { transform: 'none' }]);
     const sf = $('.sf.on'); if (sf) run(sf, [{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: 'ease-in-out' }); try { $('#join .floor').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, pseudoElement: '::after' }); } catch {} run($('.floor h1'), [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 260, fill: 'backwards' }); run($('span', k), [{ opacity: 0 }, { opacity: 1 }], { delay: 300, duration: 380, fill: 'backwards' });
     document.querySelectorAll('.rk').forEach(e => { if (e !== k) run(e, [{ opacity: 0, translate: '70px 0' }, { opacity: 1, translate: '0 0' }], { duration: 460, delay: 360, fill: 'backwards', easing: 'cubic-bezier(.25,1.4,.45,1)' }); });
-  }, signin() { const go = d => { join = 'in'; sport = picked; draw(true, d); }; $('.pickbox') ? ACT.leave(() => go(0)) : go(1); }, hello() { join = 'hi'; fromEnd = true; draw(true, -1); }, dive() { stepTo(Math.round(goal * 2) + 1); },
+  }, signin() { const go = d => { join = 'in'; sport = picked; draw(true, d); }; $('.pickbox') ? ACT.leave(() => go(0)) : go(1); }, hello() { join = 'hi'; fromEnd = true; draw(true, -1); }, dive() { stepTo(1); },
   you() { if (over === 'you') return; deeper(); over = 'you'; draw(true, 1); }, privacy() { deeper(); over = 'privacy'; draw(true, 1); },
   signout() { came = []; land(); tracker = false; mount = {}; fresh = why = false; over = open = zone = null; others = {}; about = {}; tab = 'Home'; was = null; picked = sport; join = 'hi'; draw(true, -1); },
   remove() { pop('<h1>Delete your account?</h1><p>Your login, name and answers go for good. Past matches stay, showing "Former player", so other people\'s levels still add up.</p><button class="go" data-act="keep">Keep my account</button><button class="plainbtn" data-act="gone">Delete it</button>'); }, keep() { pop(''); }, gone() { pop(''); ACT.signout(); },
