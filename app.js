@@ -162,7 +162,7 @@ function drawJoin(dir) { if (dir) { ghost(dir); requestAnimationFrame(() => { co
   const n = Object.values(others).filter(Boolean).length; b.innerHTML = `<div id="join" class="two"><div class="floor" style="background:${x.pc} url(${pics.floor[picked] || ''}) 0 0/300px"><h1>Played<br>any others?</h1>${img('racket', picked, 'mine')}</div><div class="pickbox"><p class="sm">Tap all that apply. Each one gets its own level.</p><div class="others">${KEYS.filter(k => k !== picked).map(k => `<button class="pick" data-other="${k}" aria-pressed="${!!others[k]}" style="background:${SP[k].pc} url(${pics.floor[k] || ''}) 0 0/220px">${img('racket', k)}${SP[k].name}</button>`).join('')}</div><button class="go" data-act="joined">${n ? `That makes ${n + 1}` : `Just ${x.name.toLowerCase()}`}</button><button class="link" data-act="rejoin">Change my main racket</button></div></div>`; }
 
 /* ---- opening screen, in one flick: the tagline a word at a time, a moment to read it, then the buttons, which set the ball off. It reads the finger itself, so a flick always goes the whole way. ---- */
-const TAP = 1130, END = 2430, FALL = 720, TOUCH = 1590, OFF = 1790, HIT = 2390, BACK = 2690, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
+const TAP = 1130, END = 2430, FALL = 720, OFF = 1260, HIT = 1860, BACK = 2160, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
 let at = 0, chasing = 0, ballAt = '', fromEnd = false, speed = 0, flick = 0, ball = 'dot', ms = 0; /* ball: it is the 'dot' of the i, in its 'drop' onto the racket, in the 'toss', at 'home' by the handle, or coming 'back'; ms: how far into that */
 let goal = 0; /* where the finger has asked to be: 0 the start, 1 the buttons; the tagline is all there by .42, and it waits at .5 for the dot to drop */
 /* Follows the finger, but a flick can only hurry it so much: the first half takes about as long as reading the words, the second moves at the pace of the ball. READ and MOVE are how long each half takes, in ms, for a normal flick; the hardest flick is a third quicker. */
@@ -172,7 +172,7 @@ function chase() {
     if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(1, t - l)), wait = goal > .5 && at <= .5 && ball !== 'toss' && ball !== 'home', to = wait ? .5 : goal, gap = to - at; l = t;
     const top = (gap < 0 ? .5 / 650 : .5 / (at < .5 ? READ : MOVE)) * (1 + .35 * part(flick, .8, 3.5)), want = Math.sign(gap) * Math.min(top, Math.abs(gap) / 110); speed += (want - speed) * (1 - Math.exp(-d / 70)); at = Math.max(0, Math.min(1, Math.abs(gap) < .0008 ? to : at + (Math.abs(speed * d) > Math.abs(gap) ? gap : speed * d)));
     if (ball !== 'dot' && ball !== 'home') ms += d;
-    if (ball === 'drop' && ms >= FALL) { if (goal > .5) { ms -= FALL; ball = 'toss'; } else { ms = TOUCH; ball = 'back'; } } else if (ball === 'toss' && ms >= END) { ball = 'home'; ms = 0; } else if (ball === 'back' && ms >= BACK) { ball = 'dot'; ms = 0; }
+    if (ball === 'drop' && ms >= FALL) { if (goal > .5) { ms += scene.TOSS.off - FALL; ball = 'toss'; } else { ms += OFF - FALL; ball = 'back'; } } else if (ball === 'toss' && ms >= END) { ball = 'home'; ms = 0; } else if (ball === 'back' && ms >= BACK) { ball = 'dot'; ms = 0; }
     if (ball === 'dot' && at > .46 && goal > .5) { ball = 'drop'; ms = 0; } else if (ball === 'home' && at < .93) { ball = 'back'; ms = 0; }
     pose3d(); chasing = at === goal && (ball === 'dot' || ball === 'home') ? 0 : requestAnimationFrame(go); });
 }
@@ -191,11 +191,11 @@ function pose3d() {
   const it = $('.stem'), dot = $('.dot'), u = ball === 'drop' ? ms : ball === 'back' ? ms - HIT : -1, squat = u < 0 ? 0 : ball === 'drop' ? u < CROUCH ? ease(u / CROUCH) : Math.exp((CROUCH - u) / 100) * Math.cos((u - CROUCH) / 45) : 1.3 * Math.exp(-u / 90) * Math.sin(u / 40), pop = part(tm, TAP, TAP + 420), grown = !scene ? 1 : (ball === 'toss' ? pop && 1 - Math.exp(-6 * pop) * Math.cos(9 * pop) : ball === 'home' || (ball === 'back' && ms < OFF) ? 1 : 0) * part(at, .72, .95);
   it.style.transform = squat ? `scale(${1 + .12 * squat},${1 - .28 * squat})` : ''; dot.style.transform = `translate(-50%,-50%) scale(${grown})`;
   const asDot = (tx, ty) => {
-    const l = it.parentNode, em = fs * k, bird = sport === 'badminton' ? 1 : 0, D = [lx + k * (l.offsetLeft + (l.offsetWidth + .045 * fs) / 2) + .05 * em * bird, ly + (.17 - .09 * bird) * em, (.23 - .08 * bird) * em], low = .15 * em * squat, spin = 4; let v = [D[0], D[1], 1, D[2]], ang = 1, fly = false;
-    if (ball === 'drop') { if (ms < CROUCH) v[1] += low; else { const q = (ms - CROUCH) / (FALL - CROUCH), f = scene.face(); v = fall([D[0], D[1] + .15 * em, D[2]], f, q, .8); ang = 1 - q; fly = true; } scene.turn(REST); }
-    else if (ball === 'back') { const w = ms - HIT; scene.turn(REST, scene.flip(ms, TOUCH + 20, OFF)); if (w < 0) { const q = 1 - (ms - OFF) / (HIT - OFF); v = fall(D, scene.face(scene.TOSS.a), q, .5); ang = 1 - q; fly = true; } else if (w < 125) v[1] += low; else { const q = part(w, 125, BACK - HIT); v[1] -= .09 * em * 4 * q * (1 - q); } }
+    const l = it.parentNode, em = fs * k, bird = sport === 'badminton' ? 1 : 0, D = [lx + k * (l.offsetLeft + (l.offsetWidth + .045 * fs) / 2) + .05 * em * bird, ly + (.17 - .09 * bird) * em, (.23 - .08 * bird) * em], low = .15 * em * squat, spin = 4; let v = [D[0], D[1], 1, D[2]], ang = 1, fly = false, sq = 0; const up = .342 * Math.sin(scene.TOSS.a);
+    if (ball === 'drop') { if (ms < CROUCH) v[1] += low; else { const q = (ms - CROUCH) / (FALL - CROUCH), f = scene.face(scene.TOSS.a); v = fall([D[0], D[1] + .15 * em, D[2]], f, q, .8); ang = 1 - q; fly = true; } scene.meet(ms - FALL + scene.TOSS.off); }
+    else if (ball === 'back') { const w = ms - HIT; scene.turn(REST, scene.flip(ms, scene.LOB.wait, OFF)); if (w < 0) { const q = 1 - (ms - OFF) / (HIT - OFF); v = fall(D, scene.face(scene.TOSS.a), q, .5); sq = .13 * Math.sin(Math.PI * part(ms, OFF - 18, OFF + 75)); ang = 1 - q; fly = true; } else if (w < 125) v[1] += low; else { const q = part(w, 125, BACK - HIT); v[1] -= .09 * em * 4 * q * (1 - q); } }
     else scene.turn(REST);
-    scene.place(tx, ty, v[0], v[1], .5 * v[2], v[3], -spin * ang, 0, fly); return [v[0], v[1]];
+    scene.place(tx, ty, v[0], v[1], .5 * v[2] + up * (1 - v[2]), v[3], -spin * ang, sq, fly); return [v[0], v[1]];
   };
   if (scene) {
     scene.open(.1 * part(p, 0, .36) + .9 * ease(part(p, .33, .555)), y0 + ts * 1.2 + 8, app.clientHeight - 104);
