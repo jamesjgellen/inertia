@@ -161,41 +161,41 @@ function rackets(show) { if (show === isOpen) return; isOpen = show; const b = $
 function drawJoin(dir) { if (dir) { ghost(dir); requestAnimationFrame(() => { const j = $('#join'); if (j && !still) j.animate([{ transform: `translateX(${dir * app.clientWidth}px)` }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.3,.9,.3,1)' }); }); } $('#scroll').classList.remove('rise'); const b = $('#scroll'), x = SP[picked]; b.scrollTop = 0; $('#panel').innerHTML = ''; if (join === 1) { b.innerHTML = `<div id="join">${rackBox("What's your racket?")}<div class="pickbox">${sayBox}<button class="go" id="ok" data-act="mine"></button><button class="link" data-act="signin">I already have an account</button></div></div>`; say(); centre(picked); follow(); nudge(1000, 3); return; }
   const n = Object.values(others).filter(Boolean).length; b.innerHTML = `<div id="join" class="two"><div class="floor" style="background:${x.pc} url(${pics.floor[picked] || ''}) 0 0/300px"><h1>Played<br>any others?</h1>${img('racket', picked, 'mine')}</div><div class="pickbox"><p class="sm">Tap all that apply. Each one gets its own level.</p><div class="others">${KEYS.filter(k => k !== picked).map(k => `<button class="pick" data-other="${k}" aria-pressed="${!!others[k]}" style="background:${SP[k].pc} url(${pics.floor[k] || ''}) 0 0/220px">${img('racket', k)}${SP[k].name}</button>`).join('')}</div><button class="go" data-act="joined">${n ? `That makes ${n + 1}` : `Just ${x.name.toLowerCase()}`}</button><button class="link" data-act="rejoin">Change my main racket</button></div></div>`; }
 
-/* ---- opening screen: a long scroll moves everything, nothing plays by itself. One number, how far down you are (0 to 1), places it all. ---- */
-const HIT = .74, LAND = .87, HOP = .96, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
-let at = 0, chasing = 0, ballAt = '', fromEnd = false, riding = 0;
+/* ---- opening screen: scrolling moves the logo, tagline and buttons. Once you reach the end, the ball rolls off the racket by itself, at its own speed. ---- */
+const TAP = 1150, HOME = 1050, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
+let at = 0, chasing = 0, ballAt = '', fromEnd = false, riding = 0, ms = 0; /* ms: how far into its roll the ball is */
 const depth = () => { const b = $('#scroll'), m = b.scrollHeight - b.clientHeight; return m > 0 ? Math.max(0, Math.min(1, b.scrollTop / m)) : 1; };
 /* stays on your finger, with just enough give to take out the steps */
 function chase() {
   if (chasing || join !== 'hi' || !$('.big')) return; let l = performance.now(); chasing = requestAnimationFrame(function go(t) {
-    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(0, t - l)); l = t; at += (depth() - at) * (1 - Math.exp(-d / 80)); if (Math.abs(depth() - at) < .0006) at = depth(); pose3d(); chasing = at === depth() ? 0 : requestAnimationFrame(go); });
+    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(0, t - l)); l = t; at += (depth() - at) * (1 - Math.exp(-d / 80)); if (Math.abs(depth() - at) < .0006) at = depth(); const going = at > .905 || (ms > 0 && at > .75); ms = going ? Math.min(TAP + HOME, ms + d) : Math.max(0, Math.min(ms, TAP) - d * 3); pose3d(); chasing = at === depth() && ms === (going ? TAP + HOME : 0) ? 0 : requestAnimationFrame(go); });
 }
 /* tapping the hint scrolls it for you; touching the screen takes over */
-function ride() { const b = $('#scroll'), from = b.scrollTop, far = b.scrollHeight - b.clientHeight - from, ms = 1200 + 4300 * far / (far + from || 1), my = ++riding; let t0 = 0; requestAnimationFrame(function go(t) { if (my !== riding || join !== 'hi') return; t0 = t0 || t; const q = Math.min(1, (t - t0) / ms); b.scrollTop = from + far * (q * .7 + ease(q) * .3); if (q < 1) requestAnimationFrame(go); }); }
-const swingAt = p => p < .71 ? REST + .34 * ease(part(p, .58, .71)) : p < HIT ? .84 - .4 * Math.pow(part(p, .71, HIT), 2) : p < .79 ? .44 - .36 * (1 - Math.pow(1 - part(p, HIT, .79), 2)) : .08 + .42 * ease(part(p, .79, .91));
+function ride() { const b = $('#scroll'), from = b.scrollTop, far = b.scrollHeight - b.clientHeight - from, time = 900 + 2900 * far / (far + from || 1), my = ++riding; let t0 = 0; requestAnimationFrame(function go(t) { if (my !== riding || join !== 'hi') return; t0 = t0 || t; const q = Math.min(1, (t - t0) / time); b.scrollTop = from + far * (q * .7 + ease(q) * .3); if (q < 1) requestAnimationFrame(go); }); }
 function pose3d() {
-  const p = at, big = $('.big'), to = $('.pin .logo'), sub = $('.pin p'), tag = $('.tag'), d = $('.dive'), px = e => parseFloat(getComputedStyle(e).fontSize), fs = +big.dataset.fs || 100, top = safe() + 46, e = ease(part(p, 0, .2)), k = px(to) / fs, up = 1 - ease(part(p, .5, .68)), sheet = $('#scroll .sheet'), b = $('[data-act=create]');
-  big.style.transform = `translate(${20 + (to.offsetLeft - 20) * e}px,${top + (to.offsetTop - top) * e}px) scale(${1 + (k - 1) * e})`;
-  /* the tagline: each word comes into focus, it holds, then tucks in under the logo */
-  const m = ease(part(p, .49, .62)), y0 = to.offsetTop + px(to) + 20, ks = px(sub) / (+tag.dataset.fs || 48); tag.style.transform = `translate(${20 + (sub.offsetLeft - 20) * m}px,${y0 + (sub.offsetTop - y0) * m}px) scale(${1 + (ks - 1) * m})`;
-  [...tag.children].forEach((w, i) => { const q = part(p, .17 + i * .065, .28 + i * .065), o = out(q); w.style.opacity = q; w.style.transform = q < 1 ? `translateY(${.4 * (1 - o)}em)` : ''; w.style.filter = q > 0 && q < 1 ? `blur(${(9 * (1 - o)).toFixed(1)}px)` : ''; });
-  d.style.opacity = 1 - part(p, .42, .5); d.style.pointerEvents = p > .46 ? 'none' : ''; sheet.style.transform = up ? `translateY(${up * (sheet.offsetHeight + 10)}px)` : '';
-  const dip = p > LAND && p < LAND + .06 ? Math.sin(Math.PI * part(p, LAND, LAND + .06)) : 0, ring = part(p, LAND, HOP + .02); b.style.transition = 'none'; b.style.transform = dip ? `translateY(${3.5 * dip}px) scale(${1 - .006 * dip},${1 - .045 * dip})` : ''; b.style.boxShadow = ring > 0 && ring < 1 ? `0 0 0 ${9 * out(ring)}px rgba(31,94,216,${.22 * (1 - ring)})` : '';
-  if (!scene) return; scene.open(ease(part(p, 0, .56)), top + fs * 1.02 + 12, app.clientHeight - 104); scene.turn(swingAt(p), .016 * Math.sin(Math.PI * part(p, .71, .91)));
-  const now = p < HIT ? 'tee' : p < 1 ? 'air' : 'rest', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'air' ? '<canvas></canvas>' : ''; if (now === 'tee') scene.tee(0); else if (now === 'rest') scene.ballBack(0); }
-  if (now !== 'air') return; const r = b.getBoundingClientRect(), a = app.getBoundingClientRect(), H = app.clientHeight, tee = scene.spot(.128, -.25), home = scene.spot(), btn = [r.left - a.left + r.width / 2, r.top - a.top - home[2] / 2];
-  const [f, g, q, h] = p < LAND ? [tee, btn, part(p, HIT, LAND), .14] : p < HOP ? [btn, home, part(p, LAND, HOP), .055] : [home, home, part(p, HOP, 1), .008], arc = 4 * q * (1 - q), x = f[0] + (g[0] - f[0]) * q, y = f[1] + (g[1] - f[1]) * q - h * H * arc, over = y + home[2] > sheet.getBoundingClientRect().top - a.top, c = fly.firstChild;
-  c.style.display = over ? '' : 'none'; fly.style.transform = `translate(${x}px,${y}px)`; scene.air(x, y, h * .8 * arc, (p - 1) / (1 - HIT) * 2 * Math.PI, over ? c : null);
+  const p = at * .62, big = $('.big'), to = $('.pin .logo'), sub = $('.pin p'), tag = $('.tag'), d = $('.dive'), px = e => parseFloat(getComputedStyle(e).fontSize), fs = +big.dataset.fs || 100, ts = +tag.dataset.fs || 36, top = safe() + 46, e = ease(part(p, .35, .55)), k = 1 + (px(to) / fs - 1) * e, up = 1 - ease(part(p, .41, .56)), sheet = $('#scroll .sheet'), b = $('[data-act=create]');
+  /* the tagline comes into focus a word at a time under the big logo, always well under half its size, then the two shrink into the corner together */
+  const lx = 20 + (to.offsetLeft - 20) * e, ly = top + (to.offsetTop - top) * e, y0 = top + fs + 10; big.style.transform = `translate(${lx}px,${ly}px) scale(${k})`; tag.style.transform = `translate(${22 + (sub.offsetLeft - 22) * e}px,${y0 + (sub.offsetTop - y0) * e}px) scale(${1 + (px(sub) / ts - 1) * e})`;
+  [...tag.children].forEach((w, i) => { const q = part(p, .04 + i * .06, .14 + i * .06), o = out(q); w.style.opacity = q; w.style.transform = q < 1 ? `translateY(${.4 * (1 - o)}em)` : ''; w.style.filter = q > 0 && q < 1 ? `blur(${(9 * (1 - o)).toFixed(1)}px)` : ''; });
+  d.style.opacity = 1 - part(p, .34, .44); d.style.pointerEvents = p > .4 ? 'none' : ''; const drop = up * (sheet.offsetHeight + 10); sheet.style.transform = up ? `translateY(${drop}px)` : '';
+  const dip = ms > TAP && ms < TAP + 260 ? Math.sin(Math.PI * part(ms, TAP, TAP + 260)) : 0; b.style.transition = 'none'; b.style.transform = '';
+  if (scene) {
+    scene.open(.1 * part(p, 0, .36) + .9 * ease(part(p, .33, .555)), y0 + ts * 1.2 + 8, app.clientHeight - 104); scene.turn(REST + .035 * Math.sin(Math.PI * part(ms, 150, 1300)));
+    const now = ms < TAP + HOME ? 'roll' : 'rest', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'roll' ? '<canvas></canvas>' : ''; if (now === 'rest') scene.ballBack(0); }
+    if (now === 'roll') { const r = b.getBoundingClientRect(), a = app.getBoundingClientRect(), home = scene.home(), y = r.top - a.top - drop, [bx, by] = scene.roll(ms < TAP ? Math.pow(ms / TAP, 1.8) : 1 + out(part(ms, TAP, TAP + HOME)), home[0], y - home[2] / 2 + 1), over = by + home[2] * (sport === 'badminton' ? 2 : 1) > sheet.getBoundingClientRect().top - a.top, c = fly.firstChild; c.style.display = over ? '' : 'none'; fly.style.transform = `translate(${bx}px,${by}px)`; if (over) scene.stamp(c, bx, by); }
+  }
+  /* a light press, as if a finger had just touched it */
+  if (dip) b.style.transform = `translateY(${1.5 * dip}px) scale(${1 - .014 * dip})`;
 }
 /* leave everything tidy, wherever it had got to */
-function settle() { cancelAnimationFrame(chasing); chasing = 0; riding++; at = 1; ballAt = ''; $('#fly').innerHTML = ''; if (scene) { scene.turn(REST); scene.ballBack(0); } }
+function settle() { cancelAnimationFrame(chasing); chasing = 0; riding++; at = 1; ms = TAP + HOME; ballAt = ''; $('#fly').innerHTML = ''; if (scene) { scene.turn(REST); scene.ballBack(0); } }
 function openUp() {
   const box = $('#scroll'), big = $('.big'); cancelAnimationFrame(chasing); chasing = 0; ballAt = ''; $('#fly').innerHTML = ''; if (!big) { if (scene) { scene.slide(0); scene.ballBack(.4); } return; }
-  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) box.scrollTop = 1e5; fromEnd = false; riding++; at = depth() > .5 ? 1 : 0; box.scrollTop = at ? 1e5 : 0;
+  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) box.scrollTop = 1e5; fromEnd = false; riding++; at = depth() > .5 ? 1 : 0; ms = at ? TAP + HOME : 0; box.scrollTop = at ? 1e5 : 0;
   if (at && scene) { const o = scene.open; scene.open = () => {}; pose3d(); scene.open = o; } else pose3d(); if (document.fonts) document.fonts.ready.then(() => { if (big.isConnected) { d3(big); if (!at) pose3d(); } });
 }
 /* the big logo fills the width of the screen */
-function d3(big) { const fit = e => { e.style.fontSize = '100px'; const fs = Math.floor(100 * (app.clientWidth - 40) / e.offsetWidth); e.style.fontSize = fs + 'px'; e.dataset.fs = fs; }; fit(big); fit($('.tag')); $('.dive').style.top = app.clientHeight - 92 + 'px'; }
+function d3(big) { const fit = e => { e.style.fontSize = '100px'; const fs = Math.floor(100 * (app.clientWidth - 40) / e.offsetWidth); e.style.fontSize = fs + 'px'; e.dataset.fs = fs; }; fit(big); const t = $('.tag'); t.dataset.fs = Math.round(big.dataset.fs * .35); t.style.fontSize = t.dataset.fs + 'px'; $('.dive').style.top = app.clientHeight - 92 + 'px'; }
 { const b = $('#scroll'); for (const n of ['touchstart', 'wheel', 'keydown']) b.addEventListener(n, () => { riding++; }, { passive: true }); b.addEventListener('focusin', e => { if (join === 'hi' && $('.big') && e.target.matches('.sheet :focus-visible')) { riding++; b.scrollTop = 1e5; } }); }
 
 /* ---- actions ---- */
