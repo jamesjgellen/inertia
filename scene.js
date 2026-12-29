@@ -245,7 +245,20 @@ function makeScene(app, canvas, still) {
     /* get every sport ready in quiet moments, so switching never hitches */
     warm() { const todo = Object.keys(KIT), go = () => { const k = todo[0]; if (!k) return; if (running || document.hidden) return setTimeout(go, 400); todo.shift(); const g = court(k), l = lay(k), seenOn = [g.visible, l.g.visible]; g.visible = l.g.visible = true; R.compile(S, cam); for (const o of [g, l.g]) o.traverse(m => { const q = m.material; if (q) for (const t of [q.map, q.bumpMap]) if (t && t.image) R.initTexture(t); }); [g.visible, l.g.visible] = seenOn; setTimeout(go, 160); }; setTimeout(go, 500); },
     /* where the racket (tip, butt) and ball are on screen, and a way to hide them while a picture stands in */
-    where() { const l = lay(sport), at = p => { p.project(cam); return [(p.x + 1) / 2 * app.clientWidth, (1 - p.y) / 2 * app.clientHeight]; }; S.updateMatrixWorld(); return { tip: at(l.r.localToWorld(new T.Vector3(0, .15, .02))), butt: at(l.r.localToWorld(new T.Vector3(0, -.302, .02))), ball: at(l.b.getWorldPosition(new T.Vector3())) }; },
+    where() { const l = lay(sport), at = p => { p.project(cam); return [(p.x + 1) / 2 * app.clientWidth, (1 - p.y) / 2 * app.clientHeight]; }; S.updateMatrixWorld(); return { tip: at(l.r.localToWorld(new T.Vector3(0, .15, sport === 'padel' ? .032 : .006))), butt: at(l.r.localToWorld(new T.Vector3(0, -.302, sport === 'padel' ? .032 : .006))), ball: at(l.b.getWorldPosition(new T.Vector3())) }; },
+    /* between a joining screen and the racket picker: the camera swings round to look straight down, so the real racket ends up exactly where its picture is (x, y, h tall; ball at bx, by, bd wide). q: 0 at rest, 1 on the picture */
+    eye: () => ({ p: P.toArray(), t: Q.toArray() }), seat: () => { const { p, t } = rest(sport); return { p, t }; },
+    glide(o, q) {
+      const l = lay(sport); acts.delete('cam'); acts.delete('ball'); api.turn(.5); api.cast(true); S.updateMatrixWorld();
+      if (!o.end) {
+        const up = sport === 'padel' ? .032 : .006, tip = l.r.localToWorld(new T.Vector3(0, .15, up)), butt = l.r.localToWorld(new T.Vector3(0, -.302, up)), C = tip.clone().lerp(butt, .48), W = app.clientWidth, H = app.clientHeight, m = o.h / .496, az = Math.atan2(butt.x - tip.x, butt.z - tip.z), at = (x, y) => new T.Vector3(Math.cos(az) * (x - W / 2) - Math.sin(az) * (H / 2 - y), 0, -Math.sin(az) * (x - W / 2) - Math.cos(az) * (H / 2 - y)).divideScalar(m), t1 = C.clone().sub(at(o.x, o.y));
+        const t0 = new T.Vector3(...o.t), d = new T.Vector3(...o.p).sub(t0), b = at(o.bx, o.by).add(t1); o.end = { t0, t1, R0: d.length(), R1: H / 2 / Math.tan(cam.fov * PI / 360) / m, f0: Math.acos(d.y / d.length()), a0: Math.atan2(d.x, d.z), a1: az, b: [b.x - KIT[sport].at[0], b.z - KIT[sport].at[1]], k: o.bd / m / (2 * RAD[sport]) * (sport === 'badminton' ? .6 : 1) };
+      }
+      const e = o.end, mix = (a, b) => a + (b - a) * q, R0 = Math.exp(mix(Math.log(e.R0), Math.log(e.R1))), f = mix(e.f0, .004), a = mix(e.a0, e.a1); Q.lerpVectors(e.t0, e.t1, q); P.set(Q.x + R0 * Math.sin(f) * Math.sin(a), Q.y + R0 * Math.cos(f), Q.z + R0 * Math.sin(f) * Math.cos(a));
+      const k = mix(1, e.k), bx = mix(.1, e.b[0]), bz = mix(-.045, e.b[1]); l.b.visible = l.sb.visible = true; l.b.scale.setScalar(k); l.b.position.set(bx, RAD[sport] * k, bz); l.sb.position.set(bx, .0045, bz); R.shadowMap.needsUpdate = true; if (!running) draw(); cam.position.copy(P); cam.lookAt(Q); cam.updateMatrixWorld();
+      const w = api.where(), g = l.b.getWorldPosition(new T.Vector3()); return { ...w, wide: api.wide(g.x, g.y, g.z)[2] * k / (sport === 'badminton' ? .6 : 1) };
+    },
+    look(o) { acts.delete('cam'); P.set(...o.p); Q.set(...o.t); api.turn(.5); api.ballBack(0); draw(); },
     veil(on) { if (sport) { lay(sport).g.visible = !on; R.shadowMap.needsUpdate = true; draw(); } },
     size, state: () => ({ sport, view, acts: acts.size, tris: R.info.render.triangles })
   };
