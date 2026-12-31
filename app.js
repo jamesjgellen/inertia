@@ -215,27 +215,34 @@ function drawJoin(dir) { if (dir) { ghost(dir); requestAnimationFrame(() => { co
   const n = Object.values(others).filter(Boolean).length; b.innerHTML = `<div id="join" class="two"><div class="floor" style="background:${x.pc} url(${pics.floor[picked] || ''}) 0 0/300px"><h1>Played<br>any others?</h1>${img('racket', picked, 'mine')}</div><div class="pickbox"><p class="sm">Tap all that apply. Each one gets its own level.</p><div class="others">${KEYS.filter(k => k !== picked).map(k => `<button class="pick" data-other="${k}" aria-pressed="${!!others[k]}" style="background:${SP[k].pc} url(${pics.floor[k] || ''}) 0 0/220px">${img('racket', k)}${SP[k].name}</button>`).join('')}</div><button class="go" data-act="joined">${n ? `That makes ${n + 1}` : `Just ${x.name.toLowerCase()}`}</button><button class="link" data-act="rejoin">Change my main racket</button></div></div>`; }
 
 /* ---- opening screen, in one flick: the tagline a word at a time, a moment to read it, then the buttons, which set the ball off. It reads the finger itself, so a flick always goes the whole way. ---- */
-const REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
-let at = 0, chasing = 0, ballAt = '', fromEnd = false, speed = 0, flick = 0, rate = 1, ms = 0; /* ms: how far into the drop. 0, the ball is the pupil in the logo; END, it is by the racket. Going back runs the same drop backwards. */
-const END = scene ? scene.DROP.end : 0, BLINK = [500, 600, 730]; /* the eye blinks as the ball leaves, and opens with a new pupil */
-let goal = 0; /* where the finger has asked to be: 0 the start, 1 the buttons; the tagline is all there by .42, and it waits at .5 for the ball to be on its way */
+const TAP = 1130, END = 2430, SQUEEZE = 320, PUSH = 70, FLY = 640, FALL = SQUEEZE + PUSH + FLY, OFF = 1260, BACK = OFF + FALL, REST = .5, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, ease = q => q * q * (3 - 2 * q), part = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a))), out = q => 1 - Math.pow(1 - q, 3);
+let at = 0, chasing = 0, ballAt = '', fromEnd = false, speed = 0, flick = 0, ball = 'dot', ms = 0; /* ball: it is the one in the logo's eye ('dot'), in its 'drop' onto the racket, in the 'toss', at 'home' by the handle, or coming 'back'; ms: how far into that */
+let goal = 0; /* where the finger has asked to be: 0 the start, 1 the buttons; the tagline is all there by .42, and it waits at .5 for the dot to drop */
 /* Follows the finger, but a flick can only hurry it so much: the first half takes about as long as reading the words, the second moves at the pace of the ball. READ and MOVE are how long each half takes, in ms, for a normal flick; the hardest flick is a third quicker. */
 const READ = 1500, MOVE = 950;
 function chase() {
   if (chasing || join !== 'hi' || !$('.big')) return; let l = performance.now(); speed = 0; chasing = requestAnimationFrame(function go(t) {
-    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(1, t - l)), wait = goal > .5 && at <= .5 && ms < Math.min(END, 520), to = wait ? .5 : goal, gap = to - at; l = t;
+    if (join !== 'hi' || !$('.big')) { chasing = 0; return; } const d = Math.min(50, Math.max(1, t - l)), wait = goal > .5 && at <= .5 && ball !== 'toss' && ball !== 'home', to = wait ? .5 : goal, gap = to - at; l = t;
     const top = (gap < 0 ? .5 / 650 : .5 / (at < .5 ? READ : MOVE)) * (1 + .35 * part(flick, .8, 3.5)), want = Math.sign(gap) * Math.min(top, Math.abs(gap) / 110); speed += (want - speed) * (1 - Math.exp(-d / 70)); at = Math.max(0, Math.min(1, Math.abs(gap) < .0008 ? to : at + (Math.abs(speed * d) > Math.abs(gap) ? gap : speed * d)));
-    const dir = goal > .5 ? 1 : -1.2; rate = ms > 0 && ms < END ? rate + (dir - rate) * (1 - Math.exp(-d / 55)) : dir; /* a change of mind slows the ball and turns it round, it never snaps back */ if (dir < 0 || ms || at > .46) ms = Math.max(0, Math.min(END, ms + d * rate));
-    pose3d(); chasing = at === goal && settled && ms === (goal > .5 ? END : 0) ? 0 : requestAnimationFrame(go); });
+    if (ball !== 'dot' && ball !== 'home') ms += d;
+    if (ball === 'drop' && ms >= FALL) { if (goal > .5) { ms += scene.TOSS.off - FALL; ball = 'toss'; } else { ms += OFF - FALL; ball = 'back'; } } else if (ball === 'toss' && ms >= END) { ball = 'home'; ms = 0; } else if (ball === 'back' && ms >= BACK) { ball = 'dot'; ms = 0; }
+    if (ball === 'dot' && at > .46 && goal > .5) { ball = 'drop'; ms = 0; } else if (ball === 'home' && at < .93) { ball = 'back'; ms = 0; }
+    pose3d(); chasing = at === goal && settled && (ball === 'dot' || ball === 'home') ? 0 : requestAnimationFrame(go); });
 }
 /* 1 plays it, 0 goes back to the start; v is how hard the flick was, in pixels a ms */
 const stepTo = (n, v = 0) => { goal = n > 0 ? 1 : 0; flick = v; chase(); };
+/* How squeezed the o is: pressed down slowly, let go, then it wobbles to a stop. Coming back, the ball landing in it does the pressing. */
+const squash = () => { const spring = u => Math.exp(-u / 105) * Math.cos(u / 45); if (ball === 'drop' || ball === 'toss') { const u = ball === 'toss' ? ms + FALL - 280 : ms; return u < SQUEEZE ? ease(u / SQUEEZE) : spring(u - SQUEEZE); } if (ball === 'back') { const u = ms - OFF - FLY; return u < 0 ? 0 : u < PUSH ? 1 - Math.pow(1 - u / PUSH, 2) : spring(u - PUSH); } return 0; };
+/* how far the ball has rolled inside the o: picks up speed, then keeps it, and carries on at that same speed in the air */
+const ROLL = SQUEEZE + PUSH, rolled = u => { const r = ROLL / 2, v = 1 / (ROLL - r / 2); return u <= 0 ? 0 : u < r ? v * u * u / 2 / r : Math.min(1, v * (u - r / 2)); }, SPIN = Math.PI / (ROLL * .75) * FLY;
+/* The ball on its way out of the o, t ms in, from where it sits squeezed (c) to the racket (f). The o pushes it from a standstill up to speed, then it is simply thrown: one steady fall, no other push. Going back is the same path the other way. */
+const thrown = (c, f, t) => { const n = FLY + PUSH / 2, g = 3.4 * (f[1] - c[1]) / FLY / FLY, vx = (f[0] - c[0]) / n, vy = (f[1] - c[1] - g * FLY * FLY / 2) / n, u = t - SQUEEZE; if (u < PUSH) { const s = u * u / 2 / PUSH; return [c[0] + vx * s, c[1] + vy * s, 0]; } const w = u - PUSH; return [c[0] + vx * (PUSH / 2 + w), c[1] + vy * (PUSH / 2 + w) + g * w * w / 2, w / FLY]; };
 /* the eye follows the ball, a touch behind it like a real one, and goes back to its usual side-eye when there is nothing to watch */
 let gaze = [1, 1], gazeAt = 0, settled = true;
-function eyeOn(b, c, on = true) {
+function eyeOn(b, c, size = 1) {
   const n = performance.now(), d = Math.min(50, Math.max(0, n - gazeAt)); gazeAt = n; let to = [1, 1]; if (b) { const x = b[0] - c[0], y = b[1] - c[1], l = Math.hypot(x, y) || 1; to = [x / l * Math.SQRT2, y / l * Math.SQRT2]; }
   const f = 1 - Math.exp(-d / 85); gaze = gaze.map((g, i) => g + (to[i] - g) * f); settled = !b && Math.hypot(gaze[0] - 1, gaze[1] - 1) < .01; if (settled) gaze = [1, 1];
-  document.querySelectorAll('.big .dot').forEach(e => { e.style.transform = `translate(-50%,-50%) translate(${(gaze[0] - 1) * CORTELO.off}em,${(gaze[1] - 1) * CORTELO.off}em) scale(${on ? 1 : 0})`; });
+  document.querySelectorAll('.big .dot').forEach(e => { e.style.transform = `translate(-50%,-50%) translate(${(gaze[0] - 1) * CORTELO.off}em,${(gaze[1] - 1) * CORTELO.off}em) scale(${size})`; });
 }
 function pose3d() {
   const p = at * .62, big = $('.big'), to = $('.pin .logo'), sub = $('.pin p'), tag = $('.tag'), d = $('.dive'), px = e => parseFloat(getComputedStyle(e).fontSize), fs = +big.dataset.fs || 100, ts = +tag.dataset.fs || 36, top = safe() + 46, e = ease(part(p, .35, .55)), k = 1 + (px(to) / fs - 1) * e, up = 1 - ease(part(p, .41, .56)), sheet = $('#scroll .sheet'), b = $('[data-act=create]');
@@ -243,21 +250,30 @@ function pose3d() {
   const lx = 20 + (to.offsetLeft - 20) * e, ly = top + (to.offsetTop - top) * e, y0 = top + fs + 10; big.style.transform = `translate(${lx}px,${ly}px) scale(${k})`; tag.style.transform = `translate(${22 + (sub.offsetLeft - 22) * e}px,${y0 + (sub.offsetTop - y0) * e}px) scale(${1 + (px(sub) / ts - 1) * e})`;
   [...tag.children].forEach((w, i) => { const q = part(p, .04 + i * .06, .14 + i * .06), o = out(q); w.style.opacity = q; w.style.transform = q < 1 ? `translateY(${.4 * (1 - o)}em)` : ''; /* soft focus drawn as a glow, not a filter: a filter boxes each word and some phones show the box's edge */ w.style.color = q < 1 ? `rgba(255,255,255,${(o * o).toFixed(3)})` : ''; w.style.textShadow = q > 0 && q < 1 ? `0 0 ${(16 * (1 - o)).toFixed(1)}px rgba(255,255,255,${(1 - o * o).toFixed(3)}), 0 1px 8px rgba(var(--sh),${(.55 * o).toFixed(3)})` : ''; });
   d.style.opacity = 1 - part(p, .02, .1); d.style.pointerEvents = p > .06 ? 'none' : ''; const drop = up * (sheet.offsetHeight + 10); sheet.style.transform = up ? `translateY(${drop}px)` : '';
-  b.style.transition = b.style.transform = '';
-  let seenAt = null; const em = k * fs, eye = [lx + em * (CORTELO.W / CORTELO.H - CORTELO.eye + CORTELO.top), ly + em * CORTELO.eye];
+  const tm = ball === 'toss' ? ms : 0, dip = tm > TAP && tm < TAP + 420 ? Math.sin(Math.PI * Math.min(1, (tm - TAP) / 170)) - .22 * Math.sin(Math.PI * part(tm, TAP + 170, TAP + 420)) : 0, ring = part(tm, TAP + 30, TAP + 620); b.style.transition = 'none'; b.style.transform = '';
+  /* The o is squeezed with the logo's ball inside, which rolls over into the real one as the pressure builds, and springs it out. It grows a new ball when the button is hit. */
+  const em = fs * k, R = CORTELO.eye - CORTELO.top, mid = lx + em * (CORTELO.W / CORTELO.H - R), squat = squash(), wide = 1 + .14 * squat, tall = 1 - .32 * squat, pop = part(tm, TAP, TAP + 420), grown = !scene || ball === 'dot' ? 1 : (ball === 'toss' ? pop && 1 - Math.exp(-6 * pop) * Math.cos(9 * pop) : ball === 'home' || (ball === 'back' && ms < OFF) ? 1 : 0) * part(at, .72, .95);
+  $('.big .stem').style.transform = squat ? `scale(${wide},${tall})` : '';
+  const inEye = q => [mid + em * (-.7 * R + (.7 * R + CORTELO.off) * (1 + .14 * q)), ly + em * (1 - (R - CORTELO.off) * (1 - .32 * q))];
+  const between = (tx, ty) => {
+    const t = ball === 'drop' ? ms : FALL - (ms - OFF), f = scene.face(scene.TOSS.a), up = .342 * Math.sin(scene.TOSS.a); if (ball === 'drop') scene.meet(ms - FALL + scene.TOSS.off); else scene.turn(REST, scene.flip(ms, scene.LOB.wait, OFF));
+    const [x, y, q] = t > SQUEEZE ? thrown(inEye(1), f, t) : [...inEye(squat), 0], w = em * CORTELO.pupil, sq = t <= ROLL ? .14 * squat : ball === 'back' ? .13 * Math.sin(Math.PI * part(ms, OFF - 18, OFF + 75)) : 0;
+    scene.pop(tx, ty, x, y, .5 * (1 - q * q) + up * q * q, w + (f[2] - w) * ease(q), rolled(t), SPIN * (1 - q), sport === 'badminton' ? 0 : sq, SP[sport].pc, q > .15); return [x, y];
+  }; let seenAt = null;
   if (scene) {
     scene.open(.1 * part(p, 0, .36) + .9 * ease(part(p, .33, .555)), y0 + ts * 1.2 + 8, app.clientHeight - 104);
-    const now = ms >= END ? 'rest' : ms > 0 ? 'fall' : 'logo', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'fall' ? '<canvas></canvas>' : ''; if (now === 'rest') { scene.turn(REST); scene.ballBack(0); } if (now === 'logo') { scene.turn(REST); scene.noBall(); } }
-    if (now === 'fall') { const [bx, by] = seenAt = scene.drop2(ms, eye[0] + CORTELO.off * em, eye[1] + CORTELO.off * em, CORTELO.pupil * em, SP[sport].pc); fly.style.transform = `translate(${bx}px,${by}px)`; scene.stamp(fly.firstChild, bx, by); }
+    const now = ball === 'home' ? 'rest' : ball === 'dot' ? 'logo' : 'roll', fly = $('#fly'); if (now !== ballAt) { ballAt = now; fly.innerHTML = now === 'roll' ? `<canvas></canvas>` : ''; if (now === 'rest') { scene.turn(REST); scene.ballBack(0); } if (now === 'logo') { scene.turn(REST); scene.noBall(); } }
+    if (now === 'roll') { const r = b.getBoundingClientRect(), a = app.getBoundingClientRect(), home = scene.home(), y = r.top - a.top - drop, mx = r.left - a.left + r.width / 2, tx = mx + (home[0] - mx) * .4, ty = y - home[2] / 2 + 1, [bx, by, over = true] = ball === 'toss' ? scene.toss(ms, tx, ty) : ball === 'back' && ms < OFF ? scene.lob(ms, tx, ty) : between(tx, ty), c = fly.firstChild; seenAt = [bx, by]; fly.style.transform = `translate(${bx}px,${by}px)`; c.style.display = over ? '' : 'none'; if (over) scene.stamp(c, bx, by); }
   }
-  const away = ms > 0 && ms < BLINK[1], shut = ms > 0 && ms < END ? ms < BLINK[1] ? ease(part(ms, BLINK[0], BLINK[1])) : 1 - ease(part(ms, BLINK[1], BLINK[2])) : 0; $('.big .eye').style.transform = shut ? `scaleY(${1 - .9 * shut})` : '';
-  if (away) gaze = [1, 1]; eyeOn(away ? null : seenAt, eye, !away);
+  const away = ball === 'drop' || (ball === 'back' && ms >= OFF); if (away) gaze = [1, 1]; eyeOn(away ? null : seenAt, [mid, ly + em * CORTELO.eye], grown);
+  /* the button gives under the ball and springs back */
+  if (dip) b.style.transform = `translateY(${4 * dip}px) scale(${1 - .008 * dip},${1 - .055 * dip})`; b.style.boxShadow = ring > 0 && ring < 1 ? `0 0 0 ${10 * out(ring)}px color-mix(in srgb, currentColor 0%, ${SP[sport].c} ${Math.round(24 * (1 - ring))}%)` : '';
 }
 /* leave everything tidy, wherever it had got to */
-function settle() { cancelAnimationFrame(chasing); chasing = 0; at = 1; goal = 0; ms = END; ballAt = ''; $('#fly').innerHTML = ''; if (scene) { scene.turn(REST); scene.ballBack(0); } }
+function settle() { cancelAnimationFrame(chasing); chasing = 0; at = 1; goal = 0; ball = 'home'; ms = 0; ballAt = ''; $('#fly').innerHTML = ''; if (scene) { scene.turn(REST); scene.ballBack(0); } }
 function openUp() {
   const box = $('#scroll'), big = $('.big'); cancelAnimationFrame(chasing); chasing = 0; ballAt = ''; $('#fly').innerHTML = ''; if (!big) { if (scene) { scene.slide(0); scene.ballBack(.4); } return; }
-  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) goal = 1; fromEnd = false; at = goal = Math.round(goal); ms = at ? END : 0; box.scrollTop = 0;
+  $('.stage').style.height = box.clientHeight + 'px'; d3(big); if (fromEnd) goal = 1; fromEnd = false; at = goal = Math.round(goal); ball = at ? 'home' : 'dot'; ms = 0; box.scrollTop = 0;
   if (at === 1 && scene) { const o = scene.open; scene.open = () => {}; pose3d(); scene.open = o; } else pose3d(); if (document.fonts) document.fonts.ready.then(() => { if (big.isConnected) { d3(big); if (!at) pose3d(); } });
 }
 /* the big logo fills the width of the screen */
