@@ -37,7 +37,7 @@ if(tail){const e=Math.max(5,2*k-1);add(foot(x,0,9,e));x+=T+9+e+gap-4}else{add(bo
 cut();
 const H=base,r0=.52*R,off=.38*R*Math.SQRT1_2,seams=seamPath([0,0,Math.PI],r0),em=v=>+(v/H).toFixed(4)+'em';
 const letter=(l,s)=>`<i style="width:${em(l.w)};${s}"><svg viewBox="${f(l.x)} 0 ${f(l.w)} ${H}" fill="currentColor" stroke="currentColor" stroke-width="${2*k}" stroke-linejoin="round" aria-hidden="true">${l.p.map(p=>`<path d="${p.d}"${p.hole?' fill-rule="evenodd"':''}${p.t?` transform="rotate(${p.t.join(' ')})"`:''}/>`).join('')}</svg></i>`;
-return {W:x+2*R,H,seamAt:at,
+return {W:x+2*R,H,seamAt:at,seams,
  /* the ball in the eye as a flat picture, for the front of the 3D ball */
  face(c,w,col){c.fillStyle=col;c.fillRect(0,0,w,w);c.save();c.translate(w/2,w/2);c.scale(w/2/r0,w/2/r0);c.fillStyle='#fff';c.fill(new Path2D(seams));c.restore()},
  eye:(asc+R)/H,top:asc/H,off:off/H,pupil:2*r0/H,
