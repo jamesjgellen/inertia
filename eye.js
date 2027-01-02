@@ -3,6 +3,9 @@ function makeEye(app, still) {
   const U = 52, R0 = 27, OFF = 14, REST = { x: 1, y: 1, p: 1, u: 0, l: 0, t: 0, sx: 1, sy: 1, dx: 0, dy: 0, v: 0 };
   const b = document.createElement('button'); b.id = 'eye'; b.dataset.act = 'home'; b.setAttribute('aria-label', 'Cortelo. Go to the home screen');
   b.innerHTML = `<svg viewBox="-70 -70 140 140" aria-hidden="true"><defs><clipPath id="lids"><path/></clipPath><clipPath id="white"><circle r="${U}"/></clipPath></defs><g class="all"><g clip-path="url(#lids)"><circle class="w" r="${U}"/><g clip-path="url(#white)"><g class="b"><circle r="${R0 + .5}"/><path class="w" d="${CORTELO.seams}"/></g></g></g></g></svg>`;
+  /* phone on its side: iPhones can't be locked upright, so the eye asks for it back (style.css decides when it shows) */
+  const side = document.createElement('div'); side.id = 'side'; side.setAttribute('role', 'alert');
+  side.innerHTML = `<svg viewBox="-56 -56 112 112" aria-hidden="true"><circle r="${U}" fill="#f6f1e5"/><g transform="translate(${OFF} ${OFF})"><circle r="${R0 + .5}" fill="#1b41ad"/><path fill="#f6f1e5" d="${CORTELO.seams}"/></g></svg><div><h1>Wrong grip.</h1><p>Turn your phone upright.</p></div>`; document.body.append(side);
   app.append(b); const lids = b.querySelector('#lids path'), all = b.querySelector('.all'), ball = b.querySelector('.b');
   /* x, y: where it looks. p: how big the ball is. u, l: top and bottom lid. t: tilt of the top lid. sx, sy, dx, dy: stretch, shake and hop. v: a frown, the top lid dipping in the middle. Each line is when (ms) and what changes from the plain logo. */
   const MOOD = {
